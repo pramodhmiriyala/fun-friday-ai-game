@@ -5,12 +5,14 @@ import { AiApiService } from './services/ai-api.service';
 import { SoundService } from './services/sound.service';
 import { TeamService } from './services/team.service';
 import { HostAuthService } from './services/host-auth.service';
+import { HostSyncService } from './services/host-sync.service';
 import { HostLoginModalComponent } from './components/host-login-modal.component';
 import { ConfirmDialogComponent } from './components/confirm-dialog.component';
+import { CoHostSyncModalComponent } from './components/co-host-sync-modal.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AnimatedBgComponent, HostLoginModalComponent, ConfirmDialogComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AnimatedBgComponent, HostLoginModalComponent, ConfirmDialogComponent, CoHostSyncModalComponent],
   template: `
     <app-animated-bg />
     <nav class="nav glass" aria-label="Main">
@@ -44,6 +46,25 @@ import { ConfirmDialogComponent } from './components/confirm-dialog.component';
       </div>
     </nav>
     <main><router-outlet /></main>
+
+    <!-- Toast notification -->
+    @if (sync.toastMsg(); as msg) {
+      <div class="sync-toast pop-in">
+        {{ msg }}
+      </div>
+    }
+
+    <!-- Discrete Footer with subtle Co-Host sync link at bottom -->
+    <footer class="app-footer">
+      <div class="footer-wrap">
+        <span class="footer-copy">🎮 Fun Connect · 100% Corporate Party Friendly</span>
+        <button class="co-host-link" (click)="sync.openSyncModal()" id="btn-footer-cohost" title="Co-Host Cloud Sync & Login">
+          🔒 Co-Host Sync
+        </button>
+      </div>
+    </footer>
+
+    <app-co-host-sync-modal />
     <app-host-login-modal />
     <app-confirm-dialog />
   `,
@@ -64,6 +85,14 @@ import { ConfirmDialogComponent } from './components/confirm-dialog.component';
     .dot.ok { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
     .dot.bad { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
     @media (max-width: 900px) { .links { display: none; } .nav { justify-content: space-between; } }
+
+    /* Footer & Discrete Co-Host Sync Link */
+    .app-footer { width: 100%; padding: 2.5rem 1.4rem 1.4rem; margin-top: auto; border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: center; }
+    .footer-wrap { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; }
+    .footer-copy { font-size: .82rem; color: rgba(255, 255, 255, 0.35); font-weight: 500; }
+    .co-host-link { background: transparent; border: none; color: rgba(255, 255, 255, 0.28); font-size: .78rem; font-weight: 600; cursor: pointer; padding: .25rem .6rem; border-radius: 6px; transition: color .2s, background .2s; }
+    .co-host-link:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.08); }
+    .sync-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(18, 12, 46, 0.96); border: 2px solid #22c55e; box-shadow: 0 0 35px rgba(34, 197, 94, 0.45); color: #fff; padding: .75rem 1.6rem; border-radius: 999px; font-weight: 800; font-size: .95rem; z-index: 10001; pointer-events: none; }
   `,
 })
 export class AppComponent implements OnInit {
@@ -71,6 +100,7 @@ export class AppComponent implements OnInit {
   readonly sound = inject(SoundService);
   readonly team = inject(TeamService);
   readonly auth = inject(HostAuthService);
+  readonly sync = inject(HostSyncService);
 
   ngOnInit() {
     this.api.health();

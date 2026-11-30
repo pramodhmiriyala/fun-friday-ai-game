@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ScorePanelComponent } from '../components/score-panel.component';
 import { AiApiService } from '../services/ai-api.service';
 import { HostAuthService } from '../services/host-auth.service';
+import { HostSyncService } from '../services/host-sync.service';
 import { ScoringService } from '../services/scoring.service';
 import { TeamService } from '../services/team.service';
 import { ConfirmService } from '../services/confirm.service';
@@ -45,6 +46,7 @@ import { ConfirmService } from '../services/confirm.service';
                 </div>
               </div>
               <div class="d-flex gap-2 flex-wrap align-items-center">
+                <button class="btn-neon btn-cyan" (click)="sync.openSyncModal()" id="btn-dash-sync">☁️ Co-Host Sync</button>
                 <a routerLink="/leaderboard" class="btn-neon btn-gold text-decoration-none" id="btn-host-board">📊 Leaderboard</a>
                 <a routerLink="/winner" class="btn-neon btn-pink text-decoration-none" id="btn-host-winner">🏆 Crown Winner</a>
                 <button class="btn-ghost" (click)="auth.logout()" id="btn-dash-logout">Log out</button>
@@ -85,6 +87,7 @@ import { ConfirmService } from '../services/confirm.service';
 export class HostDashboardComponent {
   readonly api = inject(AiApiService);
   readonly auth = inject(HostAuthService);
+  readonly sync = inject(HostSyncService);
   private confirm = inject(ConfirmService);
   private teams = inject(TeamService);
   private scoring = inject(ScoringService);

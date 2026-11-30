@@ -12,7 +12,7 @@ from flask_cors import CORS
 
 load_dotenv()
 
-from services import describe_service, guess_movie_service, movie_director_service, rapid_fire_service, guess_person_service, truth_or_dare_service, panic_service, nolaugh_service  # noqa: E402
+from services import describe_service, guess_movie_service, movie_director_service, rapid_fire_service, guess_person_service, truth_or_dare_service, panic_service, nolaugh_service, sync_service  # noqa: E402
 from services import host_auth  # noqa: E402
 from services.llm import ai_configured, AIUnavailable, chat_json, model_for, warmup  # noqa: E402
 from services.prefetch import BatchPool  # noqa: E402
@@ -286,6 +286,33 @@ def host_login():
 @app.get("/api/host/verify")
 def host_verify():
     return jsonify(valid=host_auth.verify_token(request.headers.get("X-Host-Token", "")))
+
+
+@app.get("/api/host/sync")
+def get_host_sync():
+    """Retrieve shared game state for co-host synchronization."""
+    token = request.headers.get("X-Host-Token", "")
+    pw = request.args.get("password", "")
+    if not (host_auth.verify_token(token) or (pw and host_auth.check_password(pw))):
+        return jsonify(error="Host authorization required"), 401
+    return jsonify(sync_service.get_state())
+
+
+@app.post("/api/host/sync")
+def post_host_sync():
+    """Save shared game state (teams, scores) for co-host synchronization."""
+    token = request.headers.get("X-Host-Token", "")
+    d = body()
+    pw = str(d.get("password", "")).strip()
+    if not (host_auth.verify_token(token) or (pw and host_auth.check_password(pw))):
+        return jsonify(error="Host authorization required"), 401
+    updated = sync_service.save_state(
+        teams=d.get("teams"),
+        active_team_id=d.get("active_team_id"),
+        scores=d.get("scores"),
+        last_award=d.get("last_award"),
+    )
+    return jsonify(ok=True, state=updated)
 
 
 @app.post("/api/rapid/generate")

@@ -101,6 +101,17 @@ export class AiApiService {
   hostLogin(password: string) {
     return this.post<{ token: string }>('/host/login', { password }, undefined, false);
   }
+  hostSaveSync(data: { teams: any[]; active_team_id: string | null; scores: any[]; last_award: any }, token?: string, password?: string) {
+    const headers: Record<string, string> = {};
+    if (token) headers['X-Host-Token'] = token;
+    return this.post<{ ok: boolean; state: any }>('/host/sync', { ...data, password }, headers, false);
+  }
+  hostLoadSync(token?: string, password?: string) {
+    const headers: Record<string, string> = {};
+    if (token) headers['X-Host-Token'] = token;
+    const url = password ? `${this.base}/host/sync?password=${encodeURIComponent(password)}` : `${this.base}/host/sync`;
+    return firstValueFrom(this.http.get<any>(url, { headers }));
+  }
   rapidQuestions(count: number, exclude: string[]) {
     return this.post<{ questions: RapidQuestion[]; source: AiSource }>('/rapid-fire/generate', { count, exclude });
   }
