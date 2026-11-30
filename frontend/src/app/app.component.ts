@@ -37,8 +37,6 @@ import { CoHostSyncModalComponent } from './components/co-host-sync-modal.compon
         </button>
         @if (auth.isHost()) {
           <button class="btn-ghost sound-btn" id="btn-host-logout" (click)="auth.logout()" title="Host logged in – click to log out">🔓 Host</button>
-        } @else {
-          <button class="btn-ghost sound-btn" id="btn-host-login" (click)="openHostLogin()" title="Host login – sync teams & controls">🔐 Host Login</button>
         }
         <button class="btn-ghost sound-btn" id="btn-sound" (click)="sound.toggle(); sound.click()" [attr.aria-label]="sound.muted() ? 'Unmute' : 'Mute'" title="Sound Effects">
           {{ sound.muted() ? '🔇 SFX Off' : '🔊 SFX' }}
@@ -60,8 +58,8 @@ import { CoHostSyncModalComponent } from './components/co-host-sync-modal.compon
     <footer class="app-footer">
       <div class="footer-wrap">
         <span class="footer-copy">🎮 Fun Connect · 100% Corporate Party Friendly</span>
-        <button class="co-host-link" (click)="sync.openSyncModal()" id="btn-footer-cohost" title="Co-Host Cloud Sync & Login">
-          🔒 Co-Host Sync
+        <button class="co-host-link" (click)="auth.isHost() ? sync.openSyncModal() : openHostLogin()" id="btn-footer-cohost" title="Host Login & Sync">
+          {{ auth.isHost() ? '☁️ Host Synced' : '🔒 Host Login' }}
         </button>
       </div>
     </footer>

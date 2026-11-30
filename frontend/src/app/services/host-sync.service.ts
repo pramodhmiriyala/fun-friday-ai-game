@@ -174,11 +174,20 @@ export class HostSyncService {
   private startPolling() {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(async () => {
-      if (!this.auth.isHost() || this.busy() || this.isApplyingRemote) return;
+      // Only poll when user is an active host and this tab is currently in focus:
+      if (
+        !this.auth.isHost() ||
+        this.busy() ||
+        this.isApplyingRemote ||
+        typeof document === 'undefined' ||
+        document.visibilityState !== 'visible'
+      ) {
+        return;
+      }
       try {
         const cloud = await this.api.hostLoadSync(this.auth.token());
         if (!cloud || !cloud.updated_at) return;
-        // If cloud was updated by the other host:
+        // Only update if cloud timestamp is newer than our local update:
         if (cloud.updated_at > this.lastLocalUpdate && cloud.teams && cloud.teams.length > 0) {
           const currentPts = this.scoring.entries().reduce((sum, s) => sum + (s.points || 0), 0);
           const cloudPts = (cloud.scores || []).reduce((sum: number, s: any) => sum + (s.points || 0), 0);
@@ -193,7 +202,7 @@ export class HostSyncService {
       } catch {
         /* silent polling fail */
       }
-    }, 4000);
+    }, 5000);
   }
 
   private stopPolling() {
