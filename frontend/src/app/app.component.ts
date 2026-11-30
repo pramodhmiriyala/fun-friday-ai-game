@@ -37,6 +37,8 @@ import { CoHostSyncModalComponent } from './components/co-host-sync-modal.compon
         </button>
         @if (auth.isHost()) {
           <button class="btn-ghost sound-btn" id="btn-host-logout" (click)="auth.logout()" title="Host logged in – click to log out">🔓 Host</button>
+        } @else {
+          <button class="btn-ghost sound-btn" id="btn-host-login" (click)="openHostLogin()" title="Host login – sync teams & controls">🔐 Host Login</button>
         }
         <button class="btn-ghost sound-btn" id="btn-sound" (click)="sound.toggle(); sound.click()" [attr.aria-label]="sound.muted() ? 'Unmute' : 'Mute'" title="Sound Effects">
           {{ sound.muted() ? '🔇 SFX Off' : '🔊 SFX' }}
@@ -104,5 +106,9 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.api.health();
+  }
+
+  openHostLogin() {
+    this.auth.gate(() => {});
   }
 }
