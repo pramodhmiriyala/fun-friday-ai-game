@@ -1,27 +1,28 @@
 """Tongue Twister Defuse service — generates famous, classic English tongue twisters.
-Teams must repeat the famous tongue twister 3 times fast within 20 seconds before the timer runs out!
+Teams must repeat the famous tongue twister 3 times fast within 15 seconds before the timer runs out!
 """
 import random
 import time
 from .llm import chat_json, model_for
 
 _recent_tasks: list[str] = []
-MAX_HISTORY = 140
+MAX_HISTORY = 160
 
 
 def _norm(s: str) -> str:
     return "".join(ch for ch in (s or "").lower() if ch.isalnum())
 
 
-SYSTEM = """You generate fun, challenging, classic and original English Tongue Twisters for a corporate team event game called 'Tongue Twister Defuse'.
-A team player has 20 SECONDS to speak the given English tongue twister CLEARLY 3 TIMES IN A ROW!
+SYSTEM = """You generate world-famous, classic, beloved English Tongue Twisters for a corporate team event game called 'Tongue Twister Defuse'.
+A team player has 15 SECONDS to speak the given famous English tongue twister CLEARLY 3 TIMES IN A ROW!
 
 CRITICAL RULES:
-- Use classic well-known English tongue twisters OR crisp, clever, fun alliterative English tongue twisters (1 short sentence, 6 to 15 words).
+- ONLY FAMOUS CLASSIC ENGLISH TONGUE TWISTERS: Pick universally recognized, famous, popular English tongue twisters that people love, recognize, and stumble over when saying 3 times in 15 seconds (1 crisp sentence, 6 to 15 words).
 - Vary the starting letters and sounds widely across every batch (S/SH, P/B, T/TH, R/L, W/WH, C/K, F/V, B/D, M/N, etc.) — never repeat the same few clichés!
 - NO Hindi/desi phrases.
 - NO tech or developer jargon.
 - 100% clean, workplace-friendly English.
+- TEAM-WISE ISOLATION (7–8 TEAMS): Every team must receive completely unique tongue twisters. NEVER repeat or rephrase any tongue twister from the previously played list.
 - Format every task starting with: Say 3 times fast: '<tongue twister>'
 - Category type is always: "Famous English Twister".
 - Icon/emoji is: "🌪️".
@@ -90,7 +91,7 @@ def generate_tasks(count: int, exclude: list[str]) -> tuple[list[dict], str]:
         data = chat_json(
             SYSTEM,
             (
-                f"Generate {count} unique, fun English tongue twisters (leaning toward {letter_focus} and varied rhythms). "
+                f"Pick {count} unique, famous classic English tongue twisters (leaning toward {letter_focus} and varied rhythms) suitable for 3 fast repetitions in 15 seconds. "
                 f"NO tech jargon, NO Hindi/desi words. "
                 f"CRITICAL ANTI-REPETITION: Do NOT repeat ANY of these previously played twisters: {ex}. "
                 f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."

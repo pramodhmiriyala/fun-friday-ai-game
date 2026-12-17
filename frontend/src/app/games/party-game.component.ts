@@ -10,7 +10,7 @@ import { SoundService } from '../services/sound.service';
 import { TeamService } from '../services/team.service';
 import { TimerService } from '../services/timer.service';
 
-const PANIC_SECONDS = 20;
+const PANIC_SECONDS = 15;
 const PANIC_PTS = 10;
 
 @Component({
@@ -21,10 +21,10 @@ const PANIC_PTS = 10;
       <div class="defuse-wrap">
         <a routerLink="/" class="back">← Arena</a>
         <div class="mt-2">
-          <span class="badge-pill">🌪️ 20-Second Tongue Twister</span>
+          <span class="badge-pill">🌪️ 15-Second Tongue Twister</span>
         </div>
         <h1 class="page-title grad-text">Tongue Twister Defuse</h1>
-        <p class="muted sub-info">A player on stage must repeat the famous tongue twister <b>3 TIMES FAST</b> before the 20-second timer runs out!</p>
+        <p class="muted sub-info">A player on stage must repeat the famous tongue twister <b>3 TIMES FAST</b> before the 15-second timer runs out!</p>
 
         <div class="glass glass-pad mb-4"><app-team-picker /></div>
         @if (error()) { <div class="alert-neon mb-3">{{ error() }}</div> }
@@ -38,7 +38,7 @@ const PANIC_PTS = 10;
                   <h2 class="display">Say it 3 Times Fast!</h2>
                   <p class="muted max-w mt-2">
                     Player from <b class="text-white">{{ teams.activeTeam()?.name ?? 'active team' }}</b> takes the mic.
-                    First, reveal the tongue twister so they can read the words. When they say <b>START</b>, launch the 20-second countdown!
+                    First, reveal the tongue twister so they can read the words. When they say <b>START</b>, launch the 15-second countdown!
                   </p>
                   <button class="btn-neon btn-lg-x pulse mt-3" (click)="revealTwister()" [disabled]="loading()" id="btn-panic-reveal">
                     {{ loading() ? '🤖 Loading twisters…' : '👀 REVEAL TONGUE TWISTER' }}
@@ -59,7 +59,7 @@ const PANIC_PTS = 10;
 
                   <div class="actions mt-4">
                     <button class="btn-neon btn-green btn-lg-x pulse" (click)="startCountdown()" id="btn-start-countdown">
-                      ⏱️ START 20-SECOND TIMER (Player Ready!) [Space]
+                      ⏱️ START 15-SECOND TIMER (Player Ready!) [Space]
                     </button>
                     <button class="btn-ghost" (click)="revealTwister()" [disabled]="loading()" id="btn-swap-twister">
                       🔄 Swap Twister
@@ -118,7 +118,7 @@ const PANIC_PTS = 10;
           </div>
           <div class="col-12 col-lg-4">
             <div class="glass glass-pad text-center h-100 d-flex flex-column align-items-center justify-content-center">
-              <div class="timer-lbl mb-2">⏱ 20-SECOND COUNTDOWN</div>
+              <div class="timer-lbl mb-2">⏱ 15-SECOND COUNTDOWN</div>
               <app-timer [timer]="timer" [size]="210" [controls]="false" />
               <div class="muted small mt-3">Watch the clock! When it hits 0, the bomb detonates!</div>
             </div>

@@ -59,11 +59,11 @@ export const GAMES: GameDef[] = [
     id: 'panic',
     title: 'Tongue Twister Defuse',
     icon: '🌪️',
-    desc: 'Repeat the famous English tongue twister 3 times fast before the 20-second timer hits zero!',
+    desc: 'Repeat the famous English tongue twister 3 times fast before the 15-second timer hits zero!',
     route: '/play/panic-defuse',
     section: 'ai',
     gradient: 'linear-gradient(135deg,#ef4444,#f59e0b)',
-    tag: '20s Challenge',
+    tag: '15s Challenge',
     scoreKey: 'panic',
   },
 ];

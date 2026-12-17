@@ -568,16 +568,16 @@ export class GameGuidePageComponent {
       badge: 'Mic Countdown',
       icon: '🌪️',
       color: '#10b981',
-      tagline: 'Say the moderate-difficulty English tongue twister 3 times in 20 seconds!',
-      overview: 'A high-pressure voice challenge! A famous tricky English tongue twister appears on screen with a ticking 20-second countdown. Clear articulation and fast speech will defuse the bomb.',
+      tagline: 'Say the famous English tongue twister 3 times in 15 seconds!',
+      overview: 'A high-pressure voice challenge! A famous tricky English tongue twister appears on screen with a ticking 15-second countdown. Clear articulation and fast speech will defuse the bomb.',
       howToPlay: [
         'A player from the active team is chosen to speak on microphone.',
-        'Click "Start 20s Timer" to reveal the English tongue twister.',
+        'Click "Start 15s Timer" to reveal the English tongue twister.',
         'The player must say the twister cleanly 3 TIMES consecutively before the countdown reaches zero.',
         'If completed cleanly, tap "Defused! (+10 pts)". If timer expires, the bomb explodes!'
       ],
       scoring: [
-        { rule: 'Defused! (Said 3x within 20s)', points: '+10 pts' },
+        { rule: 'Defused! (Said 3x within 15s)', points: '+10 pts' },
         { rule: 'Timer Expired / Stumbled', points: '0 pts' }
       ],
       proTip: 'Don’t mumble! Speak clearly and keep a steady rhythm. The other teams and host must verify all 3 full repetitions.'
