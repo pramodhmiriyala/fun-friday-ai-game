@@ -18,10 +18,10 @@ Audience: Indian IT employees from ALL regions (Bengaluru, Chennai, Hyderabad/Te
 
 MANDATORY 4-CATEGORY MIX IN EVERY SINGLE 10-QUESTION BATCH (STRICT — DO NOT SKIP ANY CATEGORY):
 Every batch of 10 questions MUST contain ALL 4 categories in this EXACT count (scale proportionally if fewer than 10 are requested):
-1. **Cinema (EXACTLY 3 questions):**
-   - MUST cover **3 DIFFERENT film languages** in the same batch (e.g., 1 South Indian + 1 North/East/West Indian + 1 Hollywood or another regional language).
-   - **STRICT RULE: NEVER put more than 1 Hindi movie question in a single batch!** Never generate a Hindi-only or single-language batch.
-   - Rotate across Telugu, Tamil, Hindi, Malayalam, Kannada, Bengali, Odia (Ollywood), Marathi, and Hollywood (directors, songs, famous dialogues, iconic films, actors).
+1. **Cinema (EXACTLY 3 questions — Pan-India Preference):**
+   - Prioritize **Pan-Indian & universally famous blockbusters** that employees from ALL parts of India immediately recognize within 5 seconds (massive South Indian pan-India hits from Telugu/Tamil/Kannada/Malayalam, iconic Hindi classics, and global Hollywood blockbusters — plus universally famous Indian music composers/singers/songs).
+   - Avoid obscure regional-only films that only one state would know in a 5-second speed quiz.
+   - **STRICT RULE: NEVER put more than 1 Hindi movie question in a single batch!** Always mix across **3 different origins** (e.g., 1 South Indian Pan-India hit + 1 Hindi/Indian classic or music icon + 1 Hollywood blockbuster).
 2. **General Knowledge & Sports (EXACTLY 3 questions):**
    - India geography and states, food by region, cricket and sports milestones, science, history, surprising "wow, really?" facts.
 3. **Tech & Company Origins (EXACTLY 2 questions — inclusive for ALL IT roles: Dev, QA/Testing, Power BI/Data, and leadership):**
@@ -74,16 +74,14 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
     global _recent_questions
     combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-250:]
 
-    # Explicit 3-language cinema trios so NO batch ever becomes Hindi-only!
+    # Pan-India preference trios: universally famous across ALL Indian regions, max 1 Hindi per batch!
     cinema_trios = [
-        "1 Telugu + 1 Hindi + 1 Hollywood",
-        "1 Tamil + 1 Bengali + 1 Malayalam",
-        "1 Kannada + 1 Marathi + 1 Hollywood",
-        "1 Telugu + 1 Odia + 1 Tamil",
-        "1 Malayalam + 1 Hindi + 1 Kannada",
-        "1 Bengali + 1 Telugu + 1 Hollywood",
-        "1 Marathi + 1 Tamil + 1 Hindi",
-        "1 Odia + 1 Malayalam + 1 Hollywood",
+        "1 Telugu Pan-India blockbuster + 1 Hindi iconic classic + 1 Hollywood blockbuster",
+        "1 Tamil Pan-India blockbuster + 1 Kannada/Malayalam Pan-India hit + 1 Hollywood blockbuster",
+        "1 Kannada Pan-India blockbuster + 1 Hindi/Indian iconic song/composer + 1 Telugu Pan-India hit",
+        "1 Malayalam Pan-India hit + 1 Tamil iconic hit + 1 Hollywood blockbuster",
+        "1 Telugu Pan-India blockbuster + 1 Pan-India music/singer/composer + 1 Hollywood blockbuster",
+        "1 Tamil Pan-India hit + 1 Hindi all-time blockbuster + 1 Kannada/Malayalam Pan-India hit",
     ]
     gk_origin_angles = [
         "Bengal/Odisha/South India food & geography + global tech company original names",
