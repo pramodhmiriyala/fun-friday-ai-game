@@ -48,8 +48,9 @@ import { HostAuthService } from '../services/host-auth.service';
                       <div class="lbl">MCQ {{ r.pos + 1 }} · PICK THE RIGHT OPTION</div>
                       <div class="q display">{{ q.q }}</div>
                       <div class="mcq-grid mt-4">
-                        @for (opt of q.options; track $index) {
-                          <button class="mcq-opt glass"
+                        @for (opt of q.options; track opt + '|' + $index) {
+                          <button class="mcq-opt opt-in glass"
+                                  [style.--i]="$index"
                                   [class.correct]="r.selected !== null && $index === q.correct"
                                   [class.wrong]="r.selected === $index && $index !== q.correct"
                                   [disabled]="r.selected !== null"
@@ -104,11 +105,11 @@ import { HostAuthService } from '../services/host-auth.service';
                 <div class="lbl">🎯 RIDDLE {{ pr.pos + 1 }} OF {{ c.state().person.people.length || 5 }} · CLUE {{ pr.clues }} OF {{ person.clues.length }}</div>
                 <div class="clues">
                   @for (cl of person.clues.slice(0, pr.clues); track $index) {
-                    <div class="clue pop-in glass"><span class="cn">{{ $index + 1 }}</span>{{ cl }}</div>
+                    <div class="clue clue-in glass"><span class="cn">{{ $index + 1 }}</span>{{ cl }}</div>
                   }
                 </div>
                 @if (pr.revealed) {
-                  <div class="a pop-in display grad-text">{{ person.name }}</div>
+                  <div class="a reveal-burst display grad-text">{{ person.name }}</div>
                   @if (person.funny_reveal) { <div class="muted mt-2 pop-in">😂 {{ person.funny_reveal }}</div> }
                   @if (pr.verdict === 'correct') {
                     <div class="verdict-banner won pop-in mt-3">
@@ -148,8 +149,8 @@ import { HostAuthService } from '../services/host-auth.service';
 
       <!-- Host Riddle Verdict Confirmation Modal -->
       @if (showPersonVerdictModal() && c.person(); as person) {
-        <div class="modal-backdrop pop-in">
-          <div class="modal-card glass-pad" (click)="$event.stopPropagation()">
+        <div class="modal-backdrop modal-fade">
+          <div class="modal-card modal-spring glass-pad" (click)="$event.stopPropagation()">
             <div class="vm-badge">🕵️ HOST CONFIRMATION · WHO AM I?</div>
             <h3 class="vm-title">Riddle Solution</h3>
 
@@ -175,7 +176,7 @@ import { HostAuthService } from '../services/host-auth.service';
             </div>
 
             <div class="vm-actions">
-              <button class="btn-neon btn-green vm-btn" (click)="confirmPersonVerdict(true)" id="btn-vm-person-yes">
+              <button class="btn-neon btn-green vm-btn yes-glow" (click)="confirmPersonVerdict(true)" id="btn-vm-person-yes">
                 ✅ Yes, Team Guessed It! (+{{ c.personPrize() }} pts)
               </button>
               <button class="btn-neon btn-pink vm-btn" (click)="confirmPersonVerdict(false)" id="btn-vm-person-no">

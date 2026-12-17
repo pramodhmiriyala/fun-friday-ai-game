@@ -95,7 +95,7 @@ import { HostAuthService } from '../services/host-auth.service';
 
                 <!-- Solved / Revealed Banner -->
                 @if ((s().phase === 'solved' || s().phase === 'revealed') && s().movie; as mv) {
-                  <div class="reveal-card pop-in" [class.won]="s().phase === 'solved'">
+                  <div class="reveal-card reveal-burst" [class.won]="s().phase === 'solved'">
                     <div class="ans-lbl">THE SECRET MOVIE WAS</div>
                     <div class="ans-title grad-text">{{ mv.title }}</div>
                     <div class="muted">
@@ -208,8 +208,8 @@ import { HostAuthService } from '../services/host-auth.service';
 
       <!-- Host Movie Verdict Confirmation Modal -->
       @if (g.pendingVerdict(); as pv) {
-        <div class="modal-backdrop pop-in">
-          <div class="modal-card glass-pad" (click)="$event.stopPropagation()">
+        <div class="modal-backdrop modal-fade">
+          <div class="modal-card modal-spring glass-pad" (click)="$event.stopPropagation()">
             <div class="vm-badge">🎬 HOST CONFIRMATION · GUESS THE MOVIE</div>
             <h3 class="vm-title">Secret Movie Solution</h3>
 
@@ -236,7 +236,7 @@ import { HostAuthService } from '../services/host-auth.service';
             </div>
 
             <div class="vm-actions">
-              <button class="btn-neon btn-green vm-btn" (click)="g.confirmVerdict(true)" id="btn-vm-movie-yes">
+              <button class="btn-neon btn-green vm-btn yes-glow" (click)="g.confirmVerdict(true)" id="btn-vm-movie-yes">
                 ✅ Yes, Team Guessed It! (+{{ pv.prize }} pts)
               </button>
               <button class="btn-neon btn-pink vm-btn" (click)="g.confirmVerdict(false)" id="btn-vm-movie-no">
