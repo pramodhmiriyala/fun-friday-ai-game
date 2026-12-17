@@ -168,7 +168,7 @@ export class GuessMovieService {
           movie: res.movie ?? null,
           winner: winnerId,
           awardedPrize: this.prize(),
-          used: Array.from(new Set([...st.used, res.movie!.title])).slice(-150),
+          used: Array.from(new Set([...st.used, res.movie!.title])).slice(-220),
           messages: [...st.messages, { role: 'ai', kind: 'win', label: '🎬 Movie Host', text: res.reply }],
         }));
       } else {
@@ -266,7 +266,7 @@ export class GuessMovieService {
         movie: pv.movie,
         winner: teamId,
         awardedPrize: pv.prize,
-        used: Array.from(new Set([...st.used, pv.movie.title])).slice(-150),
+        used: Array.from(new Set([...st.used, pv.movie.title])).slice(-220),
         messages: [
           ...st.messages,
           {
@@ -285,7 +285,7 @@ export class GuessMovieService {
         movie: pv.movie,
         winner: null,
         awardedPrize: 0,
-        used: Array.from(new Set([...st.used, pv.movie.title])).slice(-150),
+        used: Array.from(new Set([...st.used, pv.movie.title])).slice(-220),
         messages: [
           ...st.messages,
           {

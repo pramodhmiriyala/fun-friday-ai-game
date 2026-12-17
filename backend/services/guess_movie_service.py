@@ -29,7 +29,7 @@ SESSION_TTL = 7200  # 2 hours
 SESSIONS_FILE = os.path.join(os.path.dirname(__file__), ".movie_sessions.json")
 _sessions: dict[str, dict] = {}
 _recently_played_movies: list[str] = []
-MAX_HISTORY = 160
+MAX_HISTORY = 250
 
 
 def _norm_title(t: str) -> str:
@@ -91,14 +91,17 @@ SUPPORTED LANGUAGES:
 STRICT RULES FOR MOVIE SELECTION:
 1. Pick strictly from the requested language category.
 2. Select a universally famous, widely-watched, blockbuster or all-time classic from that language that ordinary moviegoers immediately recognize once clues are revealed. Avoid obscure, niche, or forgotten art films.
-   - Draw freely across the ENTIRE vast library of popular mainstream hits in that language — spanning the 1980s, 1990s, 2000s, 2010s, and 2020–2025.
+   - Draw freely across the ENTIRE vast library of popular mainstream hits in that language — spanning the 1980s, 1990s, 2000s, 2010s, and latest 2020–2026 releases.
+   - Include latest recent superhits (2024–2026) when you are 100% factually certain of the movie's real plot, release year, and cast (never invent or guess a movie's plot).
    - Rotate widely across different lead actors, directors, composers, and genres (action, comedy, romance, family drama, thriller, sports, sci-fi, fantasy, biopic, heist).
    - Do NOT default to the same 2–3 most famous movies every time! Surprise the audience with beloved hits they instantly cheer for once they figure it out.
 3. CORPORATE WORKPLACE SAFETY:
    - 100% clean, professional, and respectful for senior leadership.
    - No adult/A-rated sexual themes, extreme gore, abusive language, alcohol/drug glorification, or sensitive religious/political controversies.
-4. CRITICAL ANTI-REPETITION:
-   - NEVER repeat any movie in the excluded/already-played list (including sequels/remakes of the exact same title if already listed).
+4. TEAM-WISE MOVIE ISOLATION – STRICT RULES (7–8 TEAMS):
+   - The event consists of 7–8 teams. Every team MUST receive a completely different movie.
+   - Once a movie appears in the previously played list, treat it as permanently USED and NEVER reuse it for any other team, language tab, or round (including sequels/remakes of the exact same title if already listed).
+   - Maintain uniqueness across the entire event — Teams 1 through 8 must each receive distinct, non-overlapping movies.
    - Pick from different decades, directors, stars, and genres on every round.
 
 STRICT RULES FOR CLUE #1 (THE PLOT):
@@ -121,7 +124,8 @@ MOVIE_VARIETY_ANGLES = [
     "a 2000–2009 beloved crowd-favorite entertainer",
     "a 2010–2015 memorable box-office hit",
     "a 2016–2019 blockbuster sensation",
-    "a 2020–2025 recent superhit movie",
+    "a 2020–2023 superhit crowd-favorite movie",
+    "a latest 2024–2026 recent blockbuster or trending superhit",
     "a laugh-out-loud comedy or comedy-drama favorite",
     "a high-octane action thriller or adventure epic",
     "a beloved emotional family or friendship drama",
@@ -142,7 +146,7 @@ def start_round(category: str, exclude: list[str], max_questions: int = DEFAULT_
         category = "Hindi"
 
     max_q = max(3, min(10, int(max_questions or DEFAULT_MAX_QUESTIONS)))
-    combined_exclude = list(dict.fromkeys(_recently_played_movies + exclude))[-140:]
+    combined_exclude = list(dict.fromkeys(_recently_played_movies + exclude))[-220:]
     ex_norm = {_norm_title(m) for m in combined_exclude if _norm_title(m)}
 
     title = ""
@@ -150,9 +154,9 @@ def start_round(category: str, exclude: list[str], max_questions: int = DEFAULT_
     year = None
     language = category
 
-    # Up to 2 attempts if GPT accidentally picks an already-played movie
-    for attempt in range(2):
-        exclude_str = ", ".join(combined_exclude[-100:]) if combined_exclude else "none"
+    # Up to 3 attempts if GPT accidentally picks an already-played movie
+    for attempt in range(3):
+        exclude_str = ", ".join(combined_exclude[-160:]) if combined_exclude else "none"
         variety = random.choice(MOVIE_VARIETY_ANGLES)
         extra_nudge = (
             " IMPORTANT: Your previous choice was already played! Pick a COMPLETELY DIFFERENT movie now."
