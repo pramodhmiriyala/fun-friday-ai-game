@@ -7,7 +7,7 @@ import time
 from .llm import chat_json, model_for, AIUnavailable
 
 _recent_riddles: list[str] = []
-MAX_HISTORY = 160
+MAX_HISTORY = 250
 
 SYSTEM = """# SYSTEM PROMPT – AI FUNNY & TRICKY RIDDLE CHALLENGE
 
@@ -20,7 +20,7 @@ Each batch of 5 riddles is played by ONE TEAM on stage. Therefore, every single 
 1. **Riddle 1 – General Knowledge:** Indian geography, states, regional food, iconic places, nature, or surprising facts.
 2. **Riddle 2 – Everyday Life & Fun:** Household objects, gadgets, animals, childhood nostalgia, or daily Indian habits.
 3. **Riddle 3 – Office Humour:** Microsoft Teams calls, being on mute, Friday evenings, chai/coffee breaks, relatable work-life moments.
-4. **Riddle 4 – Tech & Development:** Azure, VS Code, GitHub, C#/.NET, SQL, developer habits, or funny coding situations.
+4. **Riddle 4 – Tech, Testing & IT:** Universally relatable tech, coding, data, AND basic software testing/QA concepts that BOTH developers and testers (plus Power BI/IT folks) can easily recognize and laugh at — e.g., software bugs, clearing browser cache, 404 error, incognito mode, CAPTCHA, staging vs production, bug reports/screenshots, keyboard shortcuts, Excel/SQL basics, dark mode, or everyday cloud/AI tools. Avoid obscure syntax or specialist-only jargon.
 5. **Riddle 5 – High-Energy Grand Finale:** A fun, universally loved everyday gadget, snack, cultural icon, or daily staple that everyone recognizes immediately.
 
 **IMPORTANT: Do not generate cinema-related riddles.** Movies, actors, film characters, movie dialogues, and film references are strictly prohibited because cinema is a separate game round.
@@ -164,7 +164,17 @@ Allowed difficulty values:
 - Medium
 - Hard
 
-## 9. FINAL VALIDATION BEFORE RESPONDING
+## 9. TEAM-WISE RIDDLE ISOLATION – STRICT RULES (7–8 TEAMS)
+
+The event consists of 7–8 teams (each team plays 5 riddles = 35–40+ riddles across the event). Every team MUST receive a completely different set of riddles:
+1. Generate a unique set of 5 riddles for each team — never display the same riddle to multiple teams.
+2. Once an answer appears in the previously used list, treat it as permanently USED and NEVER reuse it for any other team, round, or subsequent batch.
+3. Maintain uniqueness across the entire event, not just within the current generation request.
+4. Check BOTH the answer name AND the underlying object/concept before generating a riddle. Rephrased riddles or synonyms describing the same thing (e.g. "Wi-Fi" vs "Wi-Fi Router", "Chai" vs "Masala Tea") MUST be treated as duplicates and discarded.
+5. Exclude all riddles previously generated, assigned, or displayed to other teams.
+6. Mandatory team distribution: Teams 1 through 8 must each receive their own distinct, non-overlapping 5-riddle sets.
+
+## 10. FINAL VALIDATION BEFORE RESPONDING
 
 Before returning the JSON, internally verify every riddle:
 1. Does it contain exactly five clues?
@@ -176,9 +186,9 @@ Before returning the JSON, internally verify every riddle:
 7. Is the answer clear and unambiguous?
 8. Is the funny reveal genuinely witty?
 9. Is there absolutely no cinema-related content?
-10. Does the batch maintain the required topic distribution?
+10. Does the batch maintain the required topic distribution (including QA/Testing-friendly tech in Slot 4)?
 11. Is the content professional, inclusive, and suitable for Indian IT employees?
-12. Are there any duplicate or overly predictable riddles?
+12. Are ALL answers 100% unique — none repeated within this batch and none matching or rephrasing any entry in the previously used history?
 13. Is the output valid JSON with no extra text?
 """
 
@@ -190,8 +200,8 @@ def _norm(s: str) -> str:
 def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     """Returns (people_cards, 'ai'). Raises AIUnavailable if the model cannot be reached."""
     global _recent_riddles
-    combined_exclude = list(dict.fromkeys(_recent_riddles + exclude))[-140:]
-    exclude_str = " | ".join(e[:60] for e in combined_exclude[-100:]) if combined_exclude else "none"
+    combined_exclude = list(dict.fromkeys(_recent_riddles + exclude))[-220:]
+    exclude_str = " | ".join(e[:60] for e in combined_exclude[-160:]) if combined_exclude else "none"
 
     # Broad, open-ended creative themes (12+ per slot) so 5-6 teams NEVER get forced into the same few answers
     s1_flavors = [
@@ -231,16 +241,18 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
         "a classic headset, webcam, or background-blur moment",
     ]
     s4_flavors = [
-        "a keyboard shortcut or browser feature everyone uses daily",
-        "a hilarious coding bug, error message, or debugging habit",
-        "a popular developer tool, IDE feature, or version-control concept",
-        "a cloud computing, database, or networking concept",
-        "a funny password, captcha, or notification experience",
+        "a basic software testing / QA concept everyone in IT knows (e.g. a software bug, bug report, or screenshot)",
+        "a classic browser or QA trick (clearing browser cache, incognito mode, or hard refresh)",
+        "a funny testing vs dev moment (edge case, staging environment, or 404 Not Found error)",
+        "a keyboard shortcut or everyday computer feature everyone uses daily",
+        "a universal Excel, spreadsheet, or basic SQL/data concept",
+        "a funny password, OTP, CAPTCHA, or notification experience",
         "a smartphone feature, app habit, or battery/storage struggle",
         "an AI tool, search engine, or autocomplete quirk",
-        "a software deployment, server, or cache-clearing concept",
-        "a common UI element (dark mode, loading spinner, scrollbar, pop-up)",
+        "a common UI element (dark mode, loading spinner, scrollbar, or pop-up)",
         "a computer hardware accessory or everyday tech cable/port",
+        "a classic QA/testing ritual (smoke test, regression check, or reproducing a bug)",
+        "a popular workplace app or cloud/collaboration concept",
     ]
     s5_flavors = [
         "a universally loved everyday Indian snack or dessert",
@@ -269,14 +281,14 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
         if need <= 0:
             break
         cur_exclude_list = combined_exclude + [p["name"] for p in people]
-        cur_ex_str = " | ".join(e[:60] for e in cur_exclude_list[-110:]) if cur_exclude_list else "none"
+        cur_ex_str = " | ".join(e[:60] for e in cur_exclude_list[-160:]) if cur_exclude_list else "none"
 
         data = chat_json(
             SYSTEM,
             (
-                f"Generate exactly {need} unique riddles following the diverse topic pattern. "
+                f"Generate exactly {need} unique riddles for the next team following the diverse topic pattern. "
                 f"Focal inspirations for this specific batch: ({slot_targets}). "
-                f"CRITICAL ANTI-REPETITION: Do NOT reuse, paraphrase, or repeat ANY of these previously played answers: {cur_ex_str}. "
+                f"PERMANENTLY USED HISTORY (STRICTLY DO NOT REUSE, PARAPHRASE, OR REPEAT ANY ANSWER OR CONCEPT FROM THESE): {cur_ex_str}. "
                 f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
             ),
             max_tokens=260 * need + 220,

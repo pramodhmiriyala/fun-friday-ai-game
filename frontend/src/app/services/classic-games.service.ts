@@ -140,9 +140,16 @@ export class ClassicGamesService {
     this.personError.set(null);
     try {
       const allCurrent = this.state().person.people.map(x => x.name).filter(Boolean);
-      const combinedExclude = Array.from(new Set([...this.state().person.usedNames, ...allCurrent])).slice(-140);
+      const combinedExclude = Array.from(new Set([...this.state().person.usedNames, ...allCurrent])).slice(-220);
       const r = await this.api.personCards(combinedExclude);
-      this.patch('person', { people: r.people, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: combinedExclude });
+      const seen = new Set(combinedExclude.map(x => x.trim().toLowerCase()));
+      const fresh = r.people.filter(p => {
+        const k = p.name.trim().toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      this.patch('person', { people: fresh.length ? fresh : r.people, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: combinedExclude });
     } catch (e) { this.personError.set((e as Error).message); }
     finally { this.personLoading.set(false); }
   }
@@ -271,7 +278,7 @@ export class ClassicGamesService {
       verdict: 'correct',
       awardedPts: prize,
       winnerTeam: teamName,
-      usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-140) : this.state().person.usedNames,
+      usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-220) : this.state().person.usedNames,
     });
   }
   /** Reveal without awarding points. */
@@ -284,7 +291,7 @@ export class ClassicGamesService {
         verdict: 'missed',
         awardedPts: 0,
         winnerTeam: null,
-        usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-140) : this.state().person.usedNames,
+        usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-220) : this.state().person.usedNames,
       });
     });
   }
@@ -292,7 +299,7 @@ export class ClassicGamesService {
     const p = this.state().person;
     const nextPos = p.pos + 1;
     const allCurrent = p.people.map(x => x.name).filter(Boolean);
-    const updatedUsed = Array.from(new Set([...p.usedNames, ...allCurrent])).slice(-140);
+    const updatedUsed = Array.from(new Set([...p.usedNames, ...allCurrent])).slice(-220);
 
     // Pre-fetch next team's riddles while current team is on Question 4 or 5:
     if (nextPos >= 3 && this.nextTeamCards.length === 0) {
