@@ -336,17 +336,19 @@ export class ClassicGamesService {
     // Pre-fetch next team's riddles while current team is on Question 4 or 5:
     if (nextPos >= 3 && this.nextTeamCards.length === 0) {
       this.api.personCards(updatedUsed).then(res => {
-        this.nextTeamCards = res.people;
+        const seen = new Set(updatedUsed.map(x => x.trim().toLowerCase()));
+        this.nextTeamCards = res.people.filter(card => !seen.has(card.name.trim().toLowerCase()));
       }).catch(() => {});
     }
 
     if (nextPos >= p.people.length) {
       // 5 questions completed for this team! Swap to pre-fetched cards instantly (0s wait)
-      if (this.nextTeamCards.length > 0) {
+      if (this.nextTeamCards.length >= 3) {
         const fresh = this.nextTeamCards;
         this.nextTeamCards = [];
-        this.patch('person', { people: fresh, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: updatedUsed });
+        this.patch('person', { people: fresh, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: updatedUsed, fetchedAt: Date.now() });
       } else {
+        this.nextTeamCards = [];
         this.patch('person', { usedNames: updatedUsed, verdict: null, awardedPts: 0, winnerTeam: null });
         this.fetchPersonCards();
       }

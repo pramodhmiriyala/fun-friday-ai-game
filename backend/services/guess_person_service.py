@@ -5,6 +5,7 @@ Equipped with dynamic slot rotation and server-side memory to strictly prevent r
 import random
 import time
 from .llm import chat_json, model_for, AIUnavailable
+from .prefetch import is_similar_text
 
 _recent_riddles: list[str] = []
 MAX_HISTORY = 250
@@ -273,15 +274,15 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
         f"Slot 5: {random.choice(s5_flavors)}"
     )
 
-    ex = {_norm(e) for e in combined_exclude if _norm(e)}
+    seen_answers = list(combined_exclude)
     people = []
 
-    for attempt in range(2):
+    for attempt in range(3):
         need = count - len(people)
         if need <= 0:
             break
-        cur_exclude_list = combined_exclude + [p["name"] for p in people]
-        cur_ex_str = " | ".join(e[:60] for e in cur_exclude_list[-160:]) if cur_exclude_list else "none"
+        cur_exclude_list = seen_answers[-180:]
+        cur_ex_str = " | ".join(e[:60] for e in cur_exclude_list) if cur_exclude_list else "none"
 
         data = chat_json(
             SYSTEM,
@@ -304,7 +305,10 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
             funny_reveal = str(item.get("funny_reveal", "")).strip()[:140]
 
             norm_name = _norm(name)
-            if not name or len(clues) < 4 or not norm_name or norm_name in ex:
+            if not name or len(clues) < 4 or not norm_name:
+                continue
+            # Block exact, substring, or synonym-like duplicate riddle answers (e.g. "Wi-Fi" vs "Wi-Fi Router")
+            if any(is_similar_text(name, prev) for prev in seen_answers):
                 continue
 
             # Smart category normalization with clear emoji badges
@@ -324,7 +328,7 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
             else:
                 category = f"💡 {raw_cat}"
 
-            ex.add(norm_name)
+            seen_answers.append(name)
             people.append({
                 "name": name,
                 "category": category,

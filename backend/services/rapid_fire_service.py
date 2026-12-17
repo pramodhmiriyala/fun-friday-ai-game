@@ -5,8 +5,10 @@ Equipped with dynamic variety injection and server-side memory to strictly preve
 import random
 import time
 from .llm import chat_json, model_for, AIUnavailable
+from .prefetch import is_similar_text
 
 _recent_questions: list[str] = []
+_recent_answers: list[str] = []
 MAX_HISTORY = 300
 
 
@@ -71,7 +73,7 @@ Return JSON: {"questions": [{"category": "Cinema" | "GK" | "Tech & Origins" | "O
 
 def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     """Returns (questions, 'ai'). Raises AIUnavailable if the model cannot be reached."""
-    global _recent_questions
+    global _recent_questions, _recent_answers
     combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-250:]
 
     # Pan-India preference trios: universally famous across ALL Indian regions, max 1 Hindi per batch!
@@ -90,16 +92,18 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
         "Olympic/chess/badminton milestones + surprising 'which is real?' facts & AI milestones",
     ]
 
-    ex = {_norm_q(e) for e in combined_exclude if _norm_q(e)}
+    seen_qs = list(combined_exclude)
+    seen_answers = {_norm_q(a) for a in _recent_answers if _norm_q(a)}
     questions: list[dict] = []
 
-    # Up to 2 attempts so if any duplicates are discarded, fresh replacements are generated immediately
-    for attempt in range(2):
+    # Up to 3 attempts so if any exact/rephrased/same-answer duplicates are discarded, fresh replacements are generated
+    for attempt in range(3):
         need = count - len(questions)
         if need <= 0:
             break
-        cur_exclude = combined_exclude + [q["q"] for q in questions]
-        exclude_str = " | ".join(e[:90] for e in cur_exclude[-160:]) if cur_exclude else "none"
+        cur_exclude = seen_qs[-180:]
+        exclude_str = " | ".join(e[:90] for e in cur_exclude) if cur_exclude else "none"
+        ans_exclude_str = ", ".join(_recent_answers[-100:]) if _recent_answers else "none"
         cinema_trio = random.choice(cinema_trios)
         gk_angle = random.choice(gk_origin_angles)
 
@@ -120,7 +124,8 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
             (
                 f"Generate exactly {need} fresh MCQ questions for the next team. {mix_instruction} "
                 f"GK & Origins flavor: {gk_angle}. "
-                f"PERMANENTLY USED HISTORY (STRICTLY DO NOT REUSE OR REPHRASE ANY FACT FROM THESE): {exclude_str}. "
+                f"PERMANENTLY USED QUESTIONS (DO NOT REUSE OR REPHRASE): {exclude_str}. "
+                f"ALREADY-USED ANSWERS/FACTS (DO NOT TEST THESE AGAIN): {ans_exclude_str}. "
                 f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
             ),
             max_tokens=150 * need + 200,
@@ -133,19 +138,33 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
             correct = item.get("correct", 0)
 
             nq = _norm_q(q)
-            if not q or len(options) < 4 or not nq or nq in ex:
+            if not q or len(options) < 4 or not nq:
                 continue
             if len({o.lower() for o in options}) < 4:  # duplicate options -> ambiguous
                 continue
             if not isinstance(correct, int) or not (0 <= correct <= 3):
                 continue  # unknown answer: skip rather than guess
 
-            ex.add(nq)
+            # Block exact OR rephrased/keyword-overlapping duplicate questions
+            if any(is_similar_text(q, prev) for prev in seen_qs):
+                continue
+            # Block duplicate underlying facts (same correct answer already tested in this event)
+            ans_text = options[correct]
+            n_ans = _norm_q(ans_text)
+            if len(n_ans) >= 4 and n_ans in seen_answers:
+                continue
+
+            seen_qs.append(q)
+            if len(n_ans) >= 4:
+                seen_answers.add(n_ans)
+                _recent_answers.append(ans_text)
             questions.append({"q": q, "options": options, "correct": correct})
             _recent_questions.append(q)
 
     if len(_recent_questions) > MAX_HISTORY:
         _recent_questions = _recent_questions[-MAX_HISTORY:]
+    if len(_recent_answers) > MAX_HISTORY:
+        _recent_answers = _recent_answers[-MAX_HISTORY:]
 
     if not questions:
         raise AIUnavailable("AI returned no valid questions - please try again.")
