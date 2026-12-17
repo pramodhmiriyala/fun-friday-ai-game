@@ -24,6 +24,7 @@ interface ClassicState {
     wrong: number;
     selected: number | null;
     usedQs: string[];
+    fetchedAt?: number;
   };
   puzzle: { order: number[]; pos: number; phase: 'idle' | 'live' | 'revealed'; open: number[]; showHint: boolean; tick: number };
   person: {
@@ -35,11 +36,13 @@ interface ClassicState {
     verdict?: 'correct' | 'missed' | null;
     awardedPts?: number;
     winnerTeam?: string | null;
+    fetchedAt?: number;
   };
 }
 
 const RAPID_SECONDS = 60;
 const PUZZLE_STEP_SECONDS = 4;
+const STALE_QUEUE_MS = 6 * 3600 * 1000; // 6 hours: auto-retire previous-day leftover queues into used history
 
 @Injectable({ providedIn: 'root' })
 export class ClassicGamesService {
@@ -93,6 +96,35 @@ export class ClassicGamesService {
         this.patch('rapid', { phase: 'done', selected: null, usedQs, pos: nextPos });
       }
     });
+
+    // Auto-retire leftover queued questions from previous days (>6h old) into permanent USED history
+    // so a new event day ALWAYS starts with 100% fresh AI questions while remembering old ones to exclude!
+    const now = Date.now();
+    const curRapid = this.state().rapid;
+    if (curRapid.questions.length > 0 && (!curRapid.fetchedAt || now - curRapid.fetchedAt > STALE_QUEUE_MS)) {
+      const retiredQs = curRapid.questions.map((q) => q.q).filter(Boolean);
+      this.patch('rapid', {
+        questions: [],
+        pos: 0,
+        phase: 'idle',
+        selected: null,
+        usedQs: Array.from(new Set([...curRapid.usedQs, ...retiredQs])).slice(-250),
+      });
+    }
+    const curPerson = this.state().person;
+    if (curPerson.people.length > 0 && (!curPerson.fetchedAt || now - curPerson.fetchedAt > STALE_QUEUE_MS)) {
+      const retiredNames = curPerson.people.map((p) => p.name).filter(Boolean);
+      this.patch('person', {
+        people: [],
+        pos: 0,
+        clues: 1,
+        revealed: false,
+        verdict: null,
+        awardedPts: 0,
+        winnerTeam: null,
+        usedNames: Array.from(new Set([...curPerson.usedNames, ...retiredNames])).slice(-220),
+      });
+    }
   }
 
   private patch<K extends keyof ClassicState>(k: K, v: Partial<ClassicState[K]>) {
@@ -120,9 +152,9 @@ export class ClassicGamesService {
       });
       if (append) {
         const cur = this.state().rapid;
-        this.patch('rapid', { questions: [...cur.questions.slice(cur.pos), ...(fresh.length ? fresh : r.questions)], pos: 0 });
+        this.patch('rapid', { questions: [...cur.questions.slice(cur.pos), ...(fresh.length ? fresh : r.questions)], pos: 0, fetchedAt: Date.now() });
       } else {
-        this.patch('rapid', { questions: fresh.length ? fresh : r.questions, pos: 0, selected: null });
+        this.patch('rapid', { questions: fresh.length ? fresh : r.questions, pos: 0, selected: null, fetchedAt: Date.now() });
       }
     } catch (e) { this.rapidError.set((e as Error).message); }
     finally {
@@ -149,7 +181,7 @@ export class ClassicGamesService {
         seen.add(k);
         return true;
       });
-      this.patch('person', { people: fresh.length ? fresh : r.people, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: combinedExclude });
+      this.patch('person', { people: fresh.length ? fresh : r.people, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: combinedExclude, fetchedAt: Date.now() });
     } catch (e) { this.personError.set((e as Error).message); }
     finally { this.personLoading.set(false); }
   }
