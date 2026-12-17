@@ -85,7 +85,12 @@ export class ClassicGamesService {
         clearTimeout(this.rapidNextTimeout);
         this.sound.buzzer();
         this.confetti.burst(0.5, 0.4, 80);
-        this.patch('rapid', { phase: 'done', selected: null });
+        // Permanently mark the currently displayed question as USED and advance pos so the next team never sees it
+        const r = this.state().rapid;
+        const cur = this.rapidQ();
+        const usedQs = cur ? Array.from(new Set([...r.usedQs, cur.q])).slice(-250) : r.usedQs;
+        const nextPos = cur ? r.pos + 1 : r.pos;
+        this.patch('rapid', { phase: 'done', selected: null, usedQs, pos: nextPos });
       }
     });
   }
@@ -102,9 +107,9 @@ export class ClassicGamesService {
     this.rapidError.set(null);
     try {
       const rs = this.state().rapid;
-      // exclude questions still queued + recently played (up to 120) so 5-6 teams never see repeats
+      // exclude questions still queued + recently played (up to 200) so 7-8 teams never see repeats
       const upcoming = rs.questions.slice(rs.pos).map((q) => q.q);
-      const excludeList = Array.from(new Set([...rs.usedQs.slice(-120), ...upcoming]));
+      const excludeList = Array.from(new Set([...rs.usedQs.slice(-200), ...upcoming]));
       const r = await this.api.rapidQuestions(10, excludeList);
       const seen = new Set(excludeList.map((x) => x.trim().toLowerCase()));
       const fresh = r.questions.filter((q) => {
@@ -145,6 +150,16 @@ export class ClassicGamesService {
   /* ── Rapid Fire MCQs ────────────────────────────────────────────────────── */
 
   async rapidStart() {
+    // Skip past any question already marked USED so every team starts on a guaranteed-fresh question
+    const r0 = this.state().rapid;
+    const usedSet = new Set(r0.usedQs.map((x) => x.trim().toLowerCase()));
+    let nextPos = r0.pos;
+    while (nextPos < r0.questions.length && usedSet.has(r0.questions[nextPos].q.trim().toLowerCase())) {
+      nextPos++;
+    }
+    if (nextPos !== r0.pos) {
+      this.patch('rapid', { pos: nextPos });
+    }
     if (!this.rapidQ()) await this.fetchRapidQuestions();
     if (!this.rapidQ()) return;
     clearTimeout(this.rapidNextTimeout);
@@ -160,7 +175,7 @@ export class ClassicGamesService {
     if (r.phase !== 'live' || !q || r.selected !== null) return;
 
     const isRight = optionIndex === q.correct;
-    const usedQs = Array.from(new Set([...r.usedQs, q.q])).slice(-180);
+    const usedQs = Array.from(new Set([...r.usedQs, q.q])).slice(-250);
 
     if (isRight) {
       this.scoring.award(this.team.activeTeamId(), 5, 'rapid', q.q);
@@ -183,7 +198,7 @@ export class ClassicGamesService {
     clearTimeout(this.rapidNextTimeout);
     const cur = this.rapidQ();
     if (cur && !this.state().rapid.usedQs.includes(cur.q)) {
-      this.patch('rapid', { usedQs: Array.from(new Set([...this.state().rapid.usedQs, cur.q])).slice(-180) }); // passed questions count as played too
+      this.patch('rapid', { usedQs: Array.from(new Set([...this.state().rapid.usedQs, cur.q])).slice(-250) }); // passed questions count as played too
     }
     const nextPos = this.state().rapid.pos + 1;
     this.patch('rapid', { pos: nextPos, selected: null });
@@ -195,7 +210,11 @@ export class ClassicGamesService {
   rapidStop() {
     clearTimeout(this.rapidNextTimeout);
     this.rapidTimer.reset(RAPID_SECONDS);
-    this.patch('rapid', { phase: 'idle', selected: null });
+    const r = this.state().rapid;
+    const cur = r.phase === 'live' ? this.rapidQ() : null;
+    const usedQs = cur ? Array.from(new Set([...r.usedQs, cur.q])).slice(-250) : r.usedQs;
+    const nextPos = cur ? r.pos + 1 : r.pos;
+    this.patch('rapid', { phase: 'idle', selected: null, usedQs, pos: nextPos });
   }
 
   /* ── Picture Puzzle ─────────────────────────────────────────────────────── */

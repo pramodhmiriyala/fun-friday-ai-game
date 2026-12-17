@@ -81,7 +81,7 @@ def body() -> dict:
     return data
 
 
-def clean_list(v, max_items=150) -> list[str]:
+def clean_list(v, max_items=250) -> list[str]:
     if v is None:
         return []
     if not isinstance(v, list):

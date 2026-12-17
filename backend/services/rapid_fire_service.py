@@ -7,7 +7,7 @@ import time
 from .llm import chat_json, model_for, AIUnavailable
 
 _recent_questions: list[str] = []
-MAX_HISTORY = 220
+MAX_HISTORY = 300
 
 
 def _norm_q(s: str) -> str:
@@ -47,14 +47,30 @@ PROFESSIONAL LIMITS (leadership is watching):
 - No jokes about managers, HR, appraisals or layoffs. Office humour must be light and about universal things like meetings, Teams calls, coffee, Fridays.
 - Include a few questions that celebrate Bengal, Odisha and the North-East too (food, places, films). Treat every region and every language's cinema with equal respect.
 
+### TEAM-WISE QUESTION ISOLATION – STRICT RULES (7–8 TEAMS)
+The event consists of 7–8 teams. Every team MUST receive a completely different set of Rapid Fire questions:
+1. Generate a unique set of questions for each team/batch — never display the same question to multiple teams.
+2. Once a question appears in the previously used list, treat it as permanently USED and NEVER reuse it for any other team, round, or subsequent batch.
+3. Maintain question uniqueness across the entire event, not just within the current generation request.
+4. Check BOTH the question wording AND the underlying fact before generating a question. Rephrased questions testing the same fact MUST be treated as duplicates and discarded.
+5. Exclude all questions previously generated, assigned, or displayed to other teams.
+6. If a duplicate is detected internally, discard it immediately and generate a completely different question.
+7. Do NOT reuse questions even when the answer options or correct answer positions are changed.
+8. Never assume that a new API request, prompt, or batch means previous questions can be reused.
+9. Mandatory team distribution: Teams 1 through 8 must each receive their own distinct, non-overlapping question sets.
+
+FINAL VALIDATION BEFORE RETURNING JSON:
+- Verify no two questions in this batch share the same wording or test the same underlying fact.
+- Verify no question exists in or rephrases any entry from the previously used question history.
+- These rules are mandatory and must never be overridden.
+
 Return JSON: {"questions": [{"q": str, "options": [str, str, str, str], "correct": int (0-3)}]}"""
 
 
 def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     """Returns (questions, 'ai'). Raises AIUnavailable if the model cannot be reached."""
     global _recent_questions
-    combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-180:]
-    exclude_str = " | ".join(e[:90] for e in combined_exclude[-100:]) if combined_exclude else "none"
+    combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-250:]
 
     variety_angles = [
         "Include surprising 'did you know' trivia from Bengal, Odisha, South India, and Maharashtra",
@@ -68,44 +84,53 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
         "Highlight cricket World Cup records, Olympic heroes, chess grandmasters, and badminton icons",
         "Include everyday brand taglines, quirky product histories, and relatable remote-work humor",
     ]
-    focus_angle = random.choice(variety_angles)
-
-    if not combined_exclude:  # first batch of a round: warm-up, fun and welcoming up front
-        order = ("ORDER MATTERS: start with easy, fun General Knowledge, then Cinema, then Office humour; "
-                 "put Tech & Company Origins questions in the LAST 2 slots.")
-    else:
-        order = "Shuffle the topics; include Tech & Company Origins roughly 2 to 3 in 10."
-
-    data = chat_json(
-        SYSTEM,
-        (
-            f"Generate exactly {count} fresh MCQ questions. {order} "
-            f"Focal flavor for this batch: {focus_angle}. "
-            f"CRITICAL ANTI-REPETITION: Do NOT repeat or rephrase ANY of these previously played questions: {exclude_str}. "
-            f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
-        ),
-        max_tokens=140 * count + 180,
-        model=model_for("rapid"),
-    )
 
     ex = {_norm_q(e) for e in combined_exclude if _norm_q(e)}
-    questions = []
-    for item in data.get("questions", []):
-        q = str(item.get("q", "")).strip()[:140]
-        options = [str(o).strip()[:60] for o in item.get("options", []) if str(o).strip()][:4]
-        correct = item.get("correct", 0)
+    questions: list[dict] = []
 
-        nq = _norm_q(q)
-        if not q or len(options) < 4 or not nq or nq in ex:
-            continue
-        if len({o.lower() for o in options}) < 4:  # duplicate options -> ambiguous
-            continue
-        if not isinstance(correct, int) or not (0 <= correct <= 3):
-            continue  # unknown answer: skip rather than guess
+    # Up to 2 attempts so if any duplicates are discarded, fresh replacements are generated immediately
+    for attempt in range(2):
+        need = count - len(questions)
+        if need <= 0:
+            break
+        cur_exclude = combined_exclude + [q["q"] for q in questions]
+        exclude_str = " | ".join(e[:90] for e in cur_exclude[-160:]) if cur_exclude else "none"
+        focus_angle = random.choice(variety_angles)
 
-        ex.add(nq)
-        questions.append({"q": q, "options": options, "correct": correct})
-        _recent_questions.append(q)
+        if not cur_exclude and attempt == 0:  # first batch of a round: warm-up, fun and welcoming up front
+            order = ("ORDER MATTERS: start with easy, fun General Knowledge, then Cinema, then Office humour; "
+                     "put Tech & Company Origins questions in the LAST 2 slots.")
+        else:
+            order = "Shuffle the topics; include Tech & Company Origins roughly 2 to 3 in 10."
+
+        data = chat_json(
+            SYSTEM,
+            (
+                f"Generate exactly {need} fresh MCQ questions for the next team. {order} "
+                f"Focal flavor for this batch: {focus_angle}. "
+                f"PERMANENTLY USED HISTORY (STRICTLY DO NOT REUSE OR REPHRASE ANY FACT FROM THESE): {exclude_str}. "
+                f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
+            ),
+            max_tokens=140 * need + 180,
+            model=model_for("rapid"),
+        )
+
+        for item in data.get("questions", []):
+            q = str(item.get("q", "")).strip()[:140]
+            options = [str(o).strip()[:60] for o in item.get("options", []) if str(o).strip()][:4]
+            correct = item.get("correct", 0)
+
+            nq = _norm_q(q)
+            if not q or len(options) < 4 or not nq or nq in ex:
+                continue
+            if len({o.lower() for o in options}) < 4:  # duplicate options -> ambiguous
+                continue
+            if not isinstance(correct, int) or not (0 <= correct <= 3):
+                continue  # unknown answer: skip rather than guess
+
+            ex.add(nq)
+            questions.append({"q": q, "options": options, "correct": correct})
+            _recent_questions.append(q)
 
     if len(_recent_questions) > MAX_HISTORY:
         _recent_questions = _recent_questions[-MAX_HISTORY:]
