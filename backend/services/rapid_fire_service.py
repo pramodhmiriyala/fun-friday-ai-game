@@ -21,16 +21,16 @@ TOPIC MIX (over a whole round, roughly):
   famous dialogues, iconic films, actors. Give EACH language fair coverage over a batch.
 - ~25% General knowledge: India geography and states, food by region, cricket and sports,
   science, history, surprising "wow, really?" facts.
-- ~15% Office humour: light, relatable work-life questions (meetings, 'you're on mute', Friday
+- ~20% Office humour: light, relatable work-life questions (meetings, 'you're on mute', Friday
   evenings, chai/coffee breaks, WFH) where the correct answer is clearly the funny-but-obvious one.
-- ~30% Tech & Dev: the audience are DEVELOPERS who work on the Microsoft/Azure stack, so skip
-  textbook basics (no 'what is Git add', no 'what is 404'). Prefer fun, fresh angles: Azure and
-  Azure DevOps, Visual Studio / VS Code, GitHub, Teams/Outlook, C# / .NET / SQL / JavaScript
-  / Python trivia, 'what is the output' one-liners, famous tech company and product history, logos,
-  AI tools, developer memes ('it works on my machine'). Do NOT ask about Jira or Docker.
+- ~25% Tech & Company Origins (inclusive for ALL IT roles — Dev, QA/Testing, Power BI/Data, and leadership):
+  Skip deep developer-only coding trivia (no C#/.NET syntax, no obscure Azure/VS Code internals, no Jira or Docker).
+  Instead focus on fun, universally enjoyable topics:
+  * Surprising tech & global/Indian company origin stories (what famous companies started out selling, original names, founding fun facts, iconic brand/logo histories and taglines).
+  * Everyday "IT for Everyone" trivia: popular AI tools, famous tech inventions, browser/Windows/Excel shortcuts, basic SQL/data terms everyone knows, and relatable tech culture.
 FRESH & INTERESTING (very important):
 - Make people say "oh nice, I did not know that!" Prefer surprising facts, fun origins, and 'which of these is real?' angles over dry textbook questions.
-- Include UPDATED, recent material from roughly the last 3 years: blockbuster and pan-India films and their songs, trending OTT series, recent cricket and sports milestones, new tech products, AI tools and Azure/Microsoft/GitHub announcements.
+- Include UPDATED, recent material from roughly the last 3 years: blockbuster and pan-India films and their songs, trending OTT series, recent cricket and sports milestones, new tech products, and popular AI tools.
 - Only use a recent fact if you are fully certain it is correct and settled. If unsure, switch to a timeless fact instead.
 - Recent topics must still be non-political and non-controversial (no elections, no disputes, no scandals).
 QUALITY RULES:
@@ -59,22 +59,22 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
     variety_angles = [
         "Include surprising 'did you know' trivia from Bengal, Odisha, South India, and Maharashtra",
         "Feature recent 2023-2025 blockbuster cinema, OTT hits, and chartbuster music trivia",
-        "Feature modern developer quirks, VS Code tricks, Azure Cloud trivia, and IT office humor",
+        "Feature surprising global and Indian tech company origin stories, founding facts, and IT office humor",
         "Highlight famous Indian food origins, geography milestones, and iconic sports moments",
         "Include clever world science facts, space exploration (ISRO/NASA), and tech company origin stories",
         "Mix timeless 1990s-2000s Indian cinema classics, iconic dialogues, and music composers",
         "Spotlight famous Indian inventions, UNESCO heritage sites, wildlife, and rivers",
-        "Feature fun programming language trivia (C#, Python, JS, SQL), GitHub lore, and AI milestones",
+        "Feature famous brand original names, iconic logo stories, everyday Excel/browser shortcuts, and AI milestones",
         "Highlight cricket World Cup records, Olympic heroes, chess grandmasters, and badminton icons",
         "Include everyday brand taglines, quirky product histories, and relatable remote-work humor",
     ]
     focus_angle = random.choice(variety_angles)
 
-    if not combined_exclude:  # first batch of a round: warm-up, no tech up front so nobody gets bored
+    if not combined_exclude:  # first batch of a round: warm-up, fun and welcoming up front
         order = ("ORDER MATTERS: start with easy, fun General Knowledge, then Cinema, then Office humour; "
-                 "put Tech & Dev questions only in the LAST 2 slots.")
+                 "put Tech & Company Origins questions in the LAST 2 slots.")
     else:
-        order = "Shuffle the topics; include Tech & Dev roughly 3 in 10."
+        order = "Shuffle the topics; include Tech & Company Origins roughly 2 to 3 in 10."
 
     data = chat_json(
         SYSTEM,
