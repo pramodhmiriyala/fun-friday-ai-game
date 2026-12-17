@@ -16,18 +16,19 @@ def _norm_q(s: str) -> str:
 SYSTEM = """You write MCQ questions for 'Rapid Fire', a 60-second round of a company Fun Connect event.
 Audience: Indian IT employees from ALL regions (Bengaluru, Chennai, Hyderabad/Telangana, Pune, Maharashtra, Kerala, Karnataka, North India, West Bengal, Odisha and the rest of East India), including senior leaders and top management present in the room.
 
-TOPIC MIX (over a whole round, roughly):
-- ~30% Cinema: Telugu, Tamil, Hindi, Malayalam, Kannada, Bengali, Odia (Ollywood), Marathi and Hollywood. Directors, songs,
-  famous dialogues, iconic films, actors. Give EACH language fair coverage over a batch.
-- ~25% General knowledge: India geography and states, food by region, cricket and sports,
-  science, history, surprising "wow, really?" facts.
-- ~20% Office humour: light, relatable work-life questions (meetings, 'you're on mute', Friday
-  evenings, chai/coffee breaks, WFH) where the correct answer is clearly the funny-but-obvious one.
-- ~25% Tech & Company Origins (inclusive for ALL IT roles — Dev, QA/Testing, Power BI/Data, and leadership):
-  Skip deep developer-only coding trivia (no C#/.NET syntax, no obscure Azure/VS Code internals, no Jira or Docker).
-  Instead focus on fun, universally enjoyable topics:
-  * Surprising tech & global/Indian company origin stories (what famous companies started out selling, original names, founding fun facts, iconic brand/logo histories and taglines).
-  * Everyday "IT for Everyone" trivia: popular AI tools, famous tech inventions, browser/Windows/Excel shortcuts, basic SQL/data terms everyone knows, and relatable tech culture.
+MANDATORY 4-CATEGORY MIX IN EVERY SINGLE 10-QUESTION BATCH (STRICT — DO NOT SKIP ANY CATEGORY):
+Every batch of 10 questions MUST contain ALL 4 categories in this EXACT count (scale proportionally if fewer than 10 are requested):
+1. **Cinema (EXACTLY 3 questions):**
+   - MUST cover **3 DIFFERENT film languages** in the same batch (e.g., 1 South Indian + 1 North/East/West Indian + 1 Hollywood or another regional language).
+   - **STRICT RULE: NEVER put more than 1 Hindi movie question in a single batch!** Never generate a Hindi-only or single-language batch.
+   - Rotate across Telugu, Tamil, Hindi, Malayalam, Kannada, Bengali, Odia (Ollywood), Marathi, and Hollywood (directors, songs, famous dialogues, iconic films, actors).
+2. **General Knowledge & Sports (EXACTLY 3 questions):**
+   - India geography and states, food by region, cricket and sports milestones, science, history, surprising "wow, really?" facts.
+3. **Tech & Company Origins (EXACTLY 2 questions — inclusive for ALL IT roles: Dev, QA/Testing, Power BI/Data, and leadership):**
+   - Skip deep developer-only coding trivia (no C#/.NET syntax, no obscure Azure/VS Code internals, no Jira or Docker).
+   - Focus on surprising global/Indian company origin stories (what famous companies started out selling, original names, logo/brand histories & taglines) AND everyday "IT for Everyone" (popular AI tools, tech inventions, browser/Windows/Excel shortcuts, basic SQL/data terms).
+4. **Office Humour (EXACTLY 2 questions):**
+   - Light, relatable work-life questions (meetings, 'you're on mute', Friday evenings, chai/coffee breaks, WFH) where the correct answer is clearly the funny-but-obvious one.
 FRESH & INTERESTING (very important):
 - Make people say "oh nice, I did not know that!" Prefer surprising facts, fun origins, and 'which of these is real?' angles over dry textbook questions.
 - Include UPDATED, recent material from roughly the last 3 years: blockbuster and pan-India films and their songs, trending OTT series, recent cricket and sports milestones, new tech products, and popular AI tools.
@@ -60,11 +61,12 @@ The event consists of 7–8 teams. Every team MUST receive a completely differen
 9. Mandatory team distribution: Teams 1 through 8 must each receive their own distinct, non-overlapping question sets.
 
 FINAL VALIDATION BEFORE RETURNING JSON:
+- Verify ALL 4 categories are present in the exact required counts (for 10 Qs: 3 Cinema from 3 DIFFERENT languages [max 1 Hindi], 3 GK/Sports, 2 Tech & Company Origins, 2 Office Humour).
 - Verify no two questions in this batch share the same wording or test the same underlying fact.
 - Verify no question exists in or rephrases any entry from the previously used question history.
 - These rules are mandatory and must never be overridden.
 
-Return JSON: {"questions": [{"q": str, "options": [str, str, str, str], "correct": int (0-3)}]}"""
+Return JSON: {"questions": [{"category": "Cinema" | "GK" | "Tech & Origins" | "Office Humour", "q": str, "options": [str, str, str, str], "correct": int (0-3)}]}"""
 
 
 def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]:
@@ -72,17 +74,22 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
     global _recent_questions
     combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-250:]
 
-    variety_angles = [
-        "Include surprising 'did you know' trivia from Bengal, Odisha, South India, and Maharashtra",
-        "Feature recent 2023-2025 blockbuster cinema, OTT hits, and chartbuster music trivia",
-        "Feature surprising global and Indian tech company origin stories, founding facts, and IT office humor",
-        "Highlight famous Indian food origins, geography milestones, and iconic sports moments",
-        "Include clever world science facts, space exploration (ISRO/NASA), and tech company origin stories",
-        "Mix timeless 1990s-2000s Indian cinema classics, iconic dialogues, and music composers",
-        "Spotlight famous Indian inventions, UNESCO heritage sites, wildlife, and rivers",
-        "Feature famous brand original names, iconic logo stories, everyday Excel/browser shortcuts, and AI milestones",
-        "Highlight cricket World Cup records, Olympic heroes, chess grandmasters, and badminton icons",
-        "Include everyday brand taglines, quirky product histories, and relatable remote-work humor",
+    # Explicit 3-language cinema trios so NO batch ever becomes Hindi-only!
+    cinema_trios = [
+        "1 Telugu + 1 Hindi + 1 Hollywood",
+        "1 Tamil + 1 Bengali + 1 Malayalam",
+        "1 Kannada + 1 Marathi + 1 Hollywood",
+        "1 Telugu + 1 Odia + 1 Tamil",
+        "1 Malayalam + 1 Hindi + 1 Kannada",
+        "1 Bengali + 1 Telugu + 1 Hollywood",
+        "1 Marathi + 1 Tamil + 1 Hindi",
+        "1 Odia + 1 Malayalam + 1 Hollywood",
+    ]
+    gk_origin_angles = [
+        "Bengal/Odisha/South India food & geography + global tech company original names",
+        "ISRO/science & cricket records + Indian IT/startup founding stories",
+        "UNESCO Indian landmarks & wildlife + famous logo/brand histories & Excel/browser shortcuts",
+        "Olympic/chess/badminton milestones + surprising 'which is real?' facts & AI milestones",
     ]
 
     ex = {_norm_q(e) for e in combined_exclude if _norm_q(e)}
@@ -95,23 +102,30 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
             break
         cur_exclude = combined_exclude + [q["q"] for q in questions]
         exclude_str = " | ".join(e[:90] for e in cur_exclude[-160:]) if cur_exclude else "none"
-        focus_angle = random.choice(variety_angles)
+        cinema_trio = random.choice(cinema_trios)
+        gk_angle = random.choice(gk_origin_angles)
 
-        if not cur_exclude and attempt == 0:  # first batch of a round: warm-up, fun and welcoming up front
-            order = ("ORDER MATTERS: start with easy, fun General Knowledge, then Cinema, then Office humour; "
-                     "put Tech & Company Origins questions in the LAST 2 slots.")
+        if need == 10:
+            mix_instruction = (
+                f"STRICT 4-CATEGORY QUOTA FOR THESE 10 QUESTIONS: "
+                f"3 Cinema ({cinema_trio} — MAX 1 Hindi!), "
+                f"3 GK & Sports, 2 Tech & Company Origins, 2 Office Humour. "
+                f"Interleave/shuffle all 4 categories so no two consecutive questions are the same category."
+            )
         else:
-            order = "Shuffle the topics; include Tech & Company Origins roughly 2 to 3 in 10."
+            mix_instruction = (
+                f"Spread evenly across all 4 categories (Cinema [{cinema_trio}], GK & Sports, Tech & Company Origins, Office Humour)."
+            )
 
         data = chat_json(
             SYSTEM,
             (
-                f"Generate exactly {need} fresh MCQ questions for the next team. {order} "
-                f"Focal flavor for this batch: {focus_angle}. "
+                f"Generate exactly {need} fresh MCQ questions for the next team. {mix_instruction} "
+                f"GK & Origins flavor: {gk_angle}. "
                 f"PERMANENTLY USED HISTORY (STRICTLY DO NOT REUSE OR REPHRASE ANY FACT FROM THESE): {exclude_str}. "
                 f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
             ),
-            max_tokens=140 * need + 180,
+            max_tokens=150 * need + 200,
             model=model_for("rapid"),
         )
 

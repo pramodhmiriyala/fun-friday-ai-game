@@ -187,6 +187,9 @@ export class PartyGameComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (!this.timer.running()) {
+      this.timer.reset(PANIC_SECONDS);
+    }
     if (this.panicQ.length === 0) {
       this.refill(this.panicQ, async () => (await this.api.panicTasks(this.usedPanic())).tasks).then(q => this.panicQ = q);
     }
