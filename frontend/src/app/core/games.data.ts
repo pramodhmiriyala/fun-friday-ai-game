@@ -15,7 +15,7 @@ export const GAMES: GameDef[] = [
     id: 'rapid',
     title: 'Rapid Fire',
     icon: '⚡',
-    desc: '60-second speed quiz blitz. 10 rapid-fire MCQs with instant scoring.',
+    desc: '60-second speed quiz blitz! Non-stop rapid-fire MCQs with instant scoring.',
     route: '/classic/rapid',
     section: 'classic',
     gradient: 'linear-gradient(135deg,#f59e0b,#ef4444)',
