@@ -26,22 +26,25 @@ class BatchPool:
             for e in exclude:
                 if e and e not in self._seen:
                     self._seen.append(e)
-            if len(self._seen) > 200:
-                self._seen = self._seen[-200:]
+            if len(self._seen) > 250:
+                self._seen = self._seen[-250:]
             batch, self._batch = self._batch, None
         self.refill()
         if not batch:
             return None
-        if any(self._key(i).strip().lower() in ex for i in batch):
-            return None  # stale versus what the client already played -> generate live instead
+        # Filter out any overlapping item instead of throwing away the whole pre-warmed batch
+        fresh = [i for i in batch if self._key(i).strip().lower() not in ex]
+        min_usable = max(3, count - 2)
+        if len(fresh) < min_usable:
+            return None
         with self._lock:
-            for item in batch:
+            for item in fresh:
                 k = self._key(item)
                 if k and k not in self._seen:
                     self._seen.append(k)
-            if len(self._seen) > 200:
-                self._seen = self._seen[-200:]
-        return batch
+            if len(self._seen) > 250:
+                self._seen = self._seen[-250:]
+        return fresh
 
     def refill(self):
         with self._lock:

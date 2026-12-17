@@ -18,7 +18,7 @@ _dare_pool: list[str] = []
 _pool_lock = threading.Lock()
 _refilling_truth = False
 _refilling_dare = False
-POOL_TARGET = 5
+POOL_TARGET = 3
 
 
 def _norm(s: str) -> str:

@@ -20,20 +20,27 @@ from services.prefetch import BatchPool  # noqa: E402
 # Pre-generated batches so "next questions" load instantly (see services/prefetch.py)
 rapid_pool = BatchPool("rapid", rapid_fire_service.generate_questions, 10, lambda q: q["q"])
 person_pool = BatchPool("person", guess_person_service.generate_people, 5, lambda p: p["name"])
+panic_pool = BatchPool("panic", panic_service.generate_tasks, 5, lambda t: t["task"])
+
+
+def _trigger_pool_warmups():
+    """Kick off all game pool refills in parallel (non-blocking, idempotent)."""
+    if not ai_configured():
+        return
+    for fn in (rapid_pool.refill, person_pool.refill, panic_pool.refill, truth_or_dare_service.refill_pools):
+        try:
+            fn()
+        except Exception:
+            pass
 
 
 def _startup_warm():
     import threading
 
     def go():
-        time.sleep(0.5)
+        time.sleep(0.3)
         warmup()
-        for fn in (truth_or_dare_service.refill_pools, rapid_pool.refill, person_pool.refill):
-            try:
-                fn()
-                time.sleep(1.0)
-            except Exception:
-                pass
+        _trigger_pool_warmups()
 
     if ai_configured():
         threading.Thread(target=go, daemon=True).start()
@@ -120,6 +127,7 @@ def unhandled(e):
 # ---- routes ----------------------------------------------------------------
 @app.get("/api/health")
 def health():
+    _trigger_pool_warmups()
     return jsonify(status="ok", ai=ai_configured())
 
 
@@ -372,8 +380,12 @@ def person_generate():
 @app.post("/api/panic/generate")
 def panic_generate():
     d = body()
+    count, exclude = clamp_count(d.get("count"), default=5, hi=8), clean_list(d.get("exclude"))
+    ready = panic_pool.take(count, exclude)
+    if ready:
+        return jsonify(tasks=ready, source="ai")
     try:
-        tasks, src = panic_service.generate_tasks(clamp_count(d.get("count"), default=5, hi=8), clean_list(d.get("exclude")))
+        tasks, src = panic_service.generate_tasks(count, exclude)
     except AIUnavailable as e:
         return jsonify(error=f"AI unavailable: {e}"), 503
     return jsonify(tasks=tasks, source=src)
