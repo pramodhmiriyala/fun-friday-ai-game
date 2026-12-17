@@ -47,21 +47,18 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.02em;
 .text-muted, .muted { color: var(--muted) !important; }
 
 .grad-text {
-  background: var(--grad-text); background-size: 300% 100%; -webkit-background-clip: text;
-  background-clip: text; color: transparent; animation: gradMove 6s linear infinite;
-  text-shadow: 0 0 20px rgba(168, 85, 247, 0.35);
+  background: var(--grad-text); background-size: 100% 100%; -webkit-background-clip: text;
+  background-clip: text; color: transparent;
+  text-shadow: 0 0 18px rgba(168, 85, 247, 0.3);
 }
-@keyframes gradMove { to { background-position: 300% 0; } }
 
-/* ----- Premium Glassmorphism Cards (Hardware-Accelerated 120fps Smooth) ----- */
+/* ----- Premium Glassmorphism Cards (Zero-Jank 120fps Scroll) ----- */
 .glass {
-  background: var(--glass-card);
+  background: linear-gradient(180deg, rgba(24, 16, 60, 0.90), rgba(14, 9, 38, 0.92));
   border: 1px solid var(--glass-border);
   border-radius: 24px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 .glass-pad { padding: 1.6rem; }
 
@@ -96,8 +93,8 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.02em;
 .btn-ghost.active { background: var(--grad); border-color: transparent; box-shadow: 0 0 22px rgba(168, 85, 247, 0.6); color: #fff; }
 .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.pulse { animation: pulseGlow 2s ease-in-out infinite; }
-@keyframes pulseGlow { 50% { box-shadow: 0 0 45px var(--pink), 0 0 85px rgba(236, 72, 153, 0.45); transform: scale(1.03); } }
+.pulse { animation: pulseGlow 2.2s ease-in-out infinite; will-change: transform; }
+@keyframes pulseGlow { 50% { transform: scale(1.03); } }
 
 /* ----- Form Styling ----- */
 .form-control, .form-select {

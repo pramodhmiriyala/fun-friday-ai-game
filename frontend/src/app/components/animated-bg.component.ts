@@ -19,14 +19,13 @@ import { Component } from '@angular/core';
       background: radial-gradient(ellipse at 50% 0%, #160c38 0%, #07041a 70%);
       contain: strict;
     }
-    /* GPU-accelerated gradient orbs: ultra-smooth, zero blur calculation overhead */
+    /* Static GPU-composited gradient orbs: vibrant glow with zero scroll/repaint overhead */
     .orb {
       position: absolute;
       border-radius: 50%;
       opacity: .45;
       pointer-events: none;
-      will-change: transform;
-      animation: drift 25s ease-in-out infinite alternate;
+      transform: translateZ(0);
     }
     .o1 {
       width: 600px;

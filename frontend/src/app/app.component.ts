@@ -69,8 +69,9 @@ import { CoHostSyncModalComponent } from './components/co-host-sync-modal.compon
     <app-confirm-dialog />
   `,
   styles: `
-    .nav { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(1500px, calc(100% - 28px));
-      z-index: 100; display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.2rem; border-radius: 18px; }
+    .nav { position: fixed; top: 14px; left: 50%; transform: translate3d(-50%, 0, 0); width: min(1500px, calc(100% - 28px));
+      z-index: 100; display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.2rem; border-radius: 18px;
+      background: rgba(14, 9, 38, 0.94); will-change: transform; }
     .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-size: 1.25rem; font-weight: 900; }
     .logo { font-size: 1.6rem; filter: drop-shadow(0 0 10px var(--purple)); }
     .links { display: flex; gap: .3rem; flex: 1; }
