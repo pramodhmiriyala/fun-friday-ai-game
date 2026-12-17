@@ -29,7 +29,11 @@ SESSION_TTL = 7200  # 2 hours
 SESSIONS_FILE = os.path.join(os.path.dirname(__file__), ".movie_sessions.json")
 _sessions: dict[str, dict] = {}
 _recently_played_movies: list[str] = []
-MAX_HISTORY = 80
+MAX_HISTORY = 160
+
+
+def _norm_title(t: str) -> str:
+    return "".join(ch for ch in (t or "").lower() if ch.isalnum())
 
 
 def _load_sessions() -> None:
@@ -87,23 +91,15 @@ SUPPORTED LANGUAGES:
 STRICT RULES FOR MOVIE SELECTION:
 1. Pick strictly from the requested language category.
 2. Select a universally famous, widely-watched, blockbuster or all-time classic from that language that ordinary moviegoers immediately recognize once clues are revealed. Avoid obscure, niche, or forgotten art films.
-   Representative iconic examples:
-   - Telugu: Baahubali, RRR, Magadheera, Pokiri, Eega, Athadu, Pushpa, Mayabazar, Bommarillu, Ala Vaikunthapurramuloo.
-   - Tamil: Vikram, Jailer, Enthiran, Sivaji: The Boss, Ghilli, Anniyan, Super Deluxe, Padayappa, Master, Baashha.
-   - Hindi: 3 Idiots, Sholay, Dangal, Dilwale Dulhania Le Jayenge, Lagaan, Queen, Taare Zameen Par, Chak De! India, Munna Bhai M.B.B.S., Dhoom.
-   - Kannada: KGF, Kantara, 777 Charlie, Kirik Party, Lucia, Ugramm, Mr. and Mrs. Ramachari, Om.
-   - Marathi: Sairat, Natsamrat, Katyar Kaljat Ghusali, Natarang, Duniyadari, Baipan Bhaari Deva, Harishchandrachi Factory.
-   - Bengali: Feluda series (Sonar Kella), Bhooter Bhabishyat, Chokher Bali, Belaseshe, Praktan, Guptodhoner Sandhane, Baishe Srabon, Amazon Obhijaan.
-   - Odia: Daman, Agastya, Babu Bhaijaan, Sitaramanka Bahaghara Kalijugare, I Love You, Haata Dhari Chaaluthaa.
-   - English: Titanic, Inception, Avatar, Interstellar, The Dark Knight, Avengers: Endgame, Jurassic Park, The Matrix, Gladiator, Forrest Gump.
-   - Malayalam: Drishyam, Manichitrathazhu, Kumbalangi Nights, Lucifer, Premam, Bangalore Days, 2018, Aavesham, Premalu.
-   - Pan-Indian: Huge cross-India blockbusters everyone across India knows (e.g. Baahubali, RRR, KGF, Kantara, Pushpa, Kalki 2898 AD, Jawan, Dangal).
+   - Draw freely across the ENTIRE vast library of popular mainstream hits in that language — spanning the 1980s, 1990s, 2000s, 2010s, and 2020–2025.
+   - Rotate widely across different lead actors, directors, composers, and genres (action, comedy, romance, family drama, thriller, sports, sci-fi, fantasy, biopic, heist).
+   - Do NOT default to the same 2–3 most famous movies every time! Surprise the audience with beloved hits they instantly cheer for once they figure it out.
 3. CORPORATE WORKPLACE SAFETY:
    - 100% clean, professional, and respectful for senior leadership.
    - No adult/A-rated sexual themes, extreme gore, abusive language, alcohol/drug glorification, or sensitive religious/political controversies.
 4. CRITICAL ANTI-REPETITION:
-   - NEVER repeat any movie in the excluded/already-played list.
-   - Pick from different decades, directors, and genres. Do NOT keep picking the same top 1 or 2 blockbusters.
+   - NEVER repeat any movie in the excluded/already-played list (including sequels/remakes of the exact same title if already listed).
+   - Pick from different decades, directors, stars, and genres on every round.
 
 STRICT RULES FOR CLUE #1 (THE PLOT):
 - Clue #1 MUST be a 2–3 sentence summary of the core PLOT / STORYLINE.
@@ -121,13 +117,20 @@ Return valid JSON ONLY (no markdown formatting, no explanations):
 """
 
 MOVIE_VARIETY_ANGLES = [
-    "a 1990s or 2000s timeless classic hit",
-    "a 2010-2019 massive box-office blockbuster",
-    "a recent 2021-2025 blockbuster sensation",
+    "a 1980s or 1990s timeless classic hit",
+    "a 2000–2009 beloved crowd-favorite entertainer",
+    "a 2010–2015 memorable box-office hit",
+    "a 2016–2019 blockbuster sensation",
+    "a 2020–2025 recent superhit movie",
     "a laugh-out-loud comedy or comedy-drama favorite",
     "a high-octane action thriller or adventure epic",
-    "a beloved emotional family, romance, or friendship movie",
-    "a clever mystery, suspense, or fantasy entertainer",
+    "a beloved emotional family or friendship drama",
+    "an iconic romantic hit with chartbuster songs",
+    "a clever mystery, detective, or suspense thriller",
+    "a fantasy, sci-fi, or time-travel entertainer",
+    "an inspiring sports drama or feel-good biopic",
+    "a clever heist, spy, or cop-vs-villain blockbuster",
+    "a college life, coming-of-age, or road-trip favorite",
 ]
 
 
@@ -139,28 +142,48 @@ def start_round(category: str, exclude: list[str], max_questions: int = DEFAULT_
         category = "Hindi"
 
     max_q = max(3, min(10, int(max_questions or DEFAULT_MAX_QUESTIONS)))
-    combined_exclude = list(dict.fromkeys(exclude + _recently_played_movies))[-50:]
-    exclude_str = ", ".join(combined_exclude[:40]) if combined_exclude else "none"
-    variety = random.choice(MOVIE_VARIETY_ANGLES)
+    combined_exclude = list(dict.fromkeys(_recently_played_movies + exclude))[-140:]
+    ex_norm = {_norm_title(m) for m in combined_exclude if _norm_title(m)}
 
-    data = chat_json(
-        START_SYSTEM,
-        (
-            f"Category: {category} movies ONLY. "
-            f"Variety target: Pick {variety} in {category} cinema. "
-            f"Write Clue #1 as its plot summary. "
-            f"CRITICAL ANTI-REPETITION: Already played — do NOT pick any of these: {exclude_str}. "
-            f"Randomness seed: {time.time()}."
-        ),
-        max_tokens=320,
-        temperature=1.0,
-        model=model_for("movie"),
-    )
+    title = ""
+    clue = ""
+    year = None
+    language = category
 
-    title = str(data.get("title", "")).strip()[:80]
-    clue = str(data.get("clue", "")).strip()[:380]
-    year = data.get("year") if isinstance(data.get("year"), int) else None
-    language = str(data.get("language", category)).strip()[:30] or category
+    # Up to 2 attempts if GPT accidentally picks an already-played movie
+    for attempt in range(2):
+        exclude_str = ", ".join(combined_exclude[-100:]) if combined_exclude else "none"
+        variety = random.choice(MOVIE_VARIETY_ANGLES)
+        extra_nudge = (
+            " IMPORTANT: Your previous choice was already played! Pick a COMPLETELY DIFFERENT movie now."
+            if attempt > 0 else ""
+        )
+        data = chat_json(
+            START_SYSTEM,
+            (
+                f"Category: {category} movies ONLY. "
+                f"Variety target: Pick {variety} in {category} cinema. "
+                f"Write Clue #1 as its plot summary. "
+                f"CRITICAL ANTI-REPETITION: Already played — do NOT pick any of these: {exclude_str}.{extra_nudge} "
+                f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
+            ),
+            max_tokens=320,
+            temperature=1.0,
+            model=model_for("movie"),
+        )
+
+        cand_title = str(data.get("title", "")).strip()[:80]
+        cand_clue = str(data.get("clue", "")).strip()[:380]
+        cand_year = data.get("year") if isinstance(data.get("year"), int) else None
+        cand_lang = str(data.get("language", category)).strip()[:30] or category
+
+        if not cand_title or not cand_clue:
+            continue
+
+        title, clue, year, language = cand_title, cand_clue, cand_year, cand_lang
+        if _norm_title(cand_title) not in ex_norm:
+            break
+        combined_exclude.append(cand_title)
 
     if not title or not clue:
         raise AIUnavailable("AI host could not pick a movie — please try again.")

@@ -7,7 +7,11 @@ import time
 from .llm import chat_json, model_for, AIUnavailable
 
 _recent_questions: list[str] = []
-MAX_HISTORY = 120
+MAX_HISTORY = 220
+
+
+def _norm_q(s: str) -> str:
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
 
 SYSTEM = """You write MCQ questions for 'Rapid Fire', a 60-second round of a company Fun Connect event.
 Audience: Indian IT employees from ALL regions (Bengaluru, Chennai, Hyderabad/Telangana, Pune, Maharashtra, Kerala, Karnataka, North India, West Bengal, Odisha and the rest of East India), including senior leaders and top management present in the room.
@@ -49,18 +53,24 @@ Return JSON: {"questions": [{"q": str, "options": [str, str, str, str], "correct
 def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     """Returns (questions, 'ai'). Raises AIUnavailable if the model cannot be reached."""
     global _recent_questions
-    combined_exclude = list(dict.fromkeys(exclude + _recent_questions))[-80:]
-    exclude_str = " | ".join(e[:60] for e in combined_exclude[:45]) if combined_exclude else "none"
+    combined_exclude = list(dict.fromkeys(_recent_questions + exclude))[-180:]
+    exclude_str = " | ".join(e[:90] for e in combined_exclude[-100:]) if combined_exclude else "none"
 
     variety_angles = [
         "Include surprising 'did you know' trivia from Bengal, Odisha, South India, and Maharashtra",
-        "Feature recent 2023-2025 blockbuster cinema and chartbuster music trivia",
+        "Feature recent 2023-2025 blockbuster cinema, OTT hits, and chartbuster music trivia",
         "Feature modern developer quirks, VS Code tricks, Azure Cloud trivia, and IT office humor",
         "Highlight famous Indian food origins, geography milestones, and iconic sports moments",
+        "Include clever world science facts, space exploration (ISRO/NASA), and tech company origin stories",
+        "Mix timeless 1990s-2000s Indian cinema classics, iconic dialogues, and music composers",
+        "Spotlight famous Indian inventions, UNESCO heritage sites, wildlife, and rivers",
+        "Feature fun programming language trivia (C#, Python, JS, SQL), GitHub lore, and AI milestones",
+        "Highlight cricket World Cup records, Olympic heroes, chess grandmasters, and badminton icons",
+        "Include everyday brand taglines, quirky product histories, and relatable remote-work humor",
     ]
     focus_angle = random.choice(variety_angles)
 
-    if not exclude:  # first batch of a round: warm-up, no tech up front so nobody gets bored
+    if not combined_exclude:  # first batch of a round: warm-up, no tech up front so nobody gets bored
         order = ("ORDER MATTERS: start with easy, fun General Knowledge, then Cinema, then Office humour; "
                  "put Tech & Dev questions only in the LAST 2 slots.")
     else:
@@ -71,27 +81,29 @@ def generate_questions(count: int, exclude: list[str]) -> tuple[list[dict], str]
         (
             f"Generate exactly {count} fresh MCQ questions. {order} "
             f"Focal flavor for this batch: {focus_angle}. "
-            f"CRITICAL ANTI-REPETITION: Do NOT repeat questions within the same batch or reuse previously generated questions: {exclude_str}. "
-            f"Randomness seed: {time.time()}."
+            f"CRITICAL ANTI-REPETITION: Do NOT repeat or rephrase ANY of these previously played questions: {exclude_str}. "
+            f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
         ),
-        max_tokens=140 * count + 150,
+        max_tokens=140 * count + 180,
         model=model_for("rapid"),
     )
 
-    ex = {e.lower() for e in combined_exclude}
+    ex = {_norm_q(e) for e in combined_exclude if _norm_q(e)}
     questions = []
     for item in data.get("questions", []):
         q = str(item.get("q", "")).strip()[:140]
         options = [str(o).strip()[:60] for o in item.get("options", []) if str(o).strip()][:4]
         correct = item.get("correct", 0)
 
-        if not q or len(options) < 4 or q.lower() in ex:
+        nq = _norm_q(q)
+        if not q or len(options) < 4 or not nq or nq in ex:
             continue
         if len({o.lower() for o in options}) < 4:  # duplicate options -> ambiguous
             continue
         if not isinstance(correct, int) or not (0 <= correct <= 3):
             continue  # unknown answer: skip rather than guess
 
+        ex.add(nq)
         questions.append({"q": q, "options": options, "correct": correct})
         _recent_questions.append(q)
 

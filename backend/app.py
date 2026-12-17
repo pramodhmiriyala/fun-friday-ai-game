@@ -28,14 +28,12 @@ def _startup_warm():
     def go():
         time.sleep(0.5)
         warmup()
-        try:
-            truth_or_dare_service.refill_pools()
-            time.sleep(1.0)
-            rapid_pool.refill()
-            time.sleep(1.0)
-            person_pool.refill()
-        except Exception:
-            pass
+        for fn in (truth_or_dare_service.refill_pools, rapid_pool.refill, person_pool.refill):
+            try:
+                fn()
+                time.sleep(1.0)
+            except Exception:
+                pass
 
     if ai_configured():
         threading.Thread(target=go, daemon=True).start()
@@ -83,12 +81,14 @@ def body() -> dict:
     return data
 
 
-def clean_list(v, max_items=40) -> list[str]:
+def clean_list(v, max_items=150) -> list[str]:
     if v is None:
         return []
     if not isinstance(v, list):
         raise BadRequest("exclude must be a list")
-    return [str(x).strip()[:60] for x in v[:max_items] if str(x).strip()]
+    # Keep the MOST RECENT items and preserve full question/prompt text (up to 180 chars) for exact dedup
+    items = [str(x).strip()[:180] for x in v if str(x).strip()]
+    return items[-max_items:]
 
 
 def clamp_count(v, default=3, hi=5) -> int:

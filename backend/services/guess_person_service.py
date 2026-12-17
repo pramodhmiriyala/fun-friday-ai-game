@@ -7,7 +7,7 @@ import time
 from .llm import chat_json, model_for, AIUnavailable
 
 _recent_riddles: list[str] = []
-MAX_HISTORY = 80
+MAX_HISTORY = 160
 
 SYSTEM = """# SYSTEM PROMPT – AI FUNNY & TRICKY RIDDLE CHALLENGE
 
@@ -21,7 +21,7 @@ Each batch of 5 riddles is played by ONE TEAM on stage. Therefore, every single 
 2. **Riddle 2 – Everyday Life & Fun:** Household objects, gadgets, animals, childhood nostalgia, or daily Indian habits.
 3. **Riddle 3 – Office Humour:** Microsoft Teams calls, being on mute, Friday evenings, chai/coffee breaks, relatable work-life moments.
 4. **Riddle 4 – Tech & Development:** Azure, VS Code, GitHub, C#/.NET, SQL, developer habits, or funny coding situations.
-5. **Riddle 5 – High-Energy Grand Finale:** A fun, universally loved everyday tech gadget or iconic Indian staple (e.g. Wi-Fi, Laptop Charger, Biryani, UPI Scanner).
+5. **Riddle 5 – High-Energy Grand Finale:** A fun, universally loved everyday gadget, snack, cultural icon, or daily staple that everyone recognizes immediately.
 
 **IMPORTANT: Do not generate cinema-related riddles.** Movies, actors, film characters, movie dialogues, and film references are strictly prohibited because cinema is a separate game round.
 
@@ -80,7 +80,7 @@ All five clues must progressively narrow down the answer.
 
 - **DIFFICULTY: MODERATE, GUESSABLE, AND HIGH-ENERGY (CRITICAL):**
   - Absolutely NO obscure trivia, rare wildlife, niche subcommands, or hidden academic facts (e.g., do NOT pick things like 'Irrawaddy dolphin' or rare Git commands).
-  - The answer MUST be universally familiar so anyone in the room recognizes it instantly and smiles when they get it (e.g., Samosa, Laptop Charger, Chai, Wi-Fi, Google Maps, MS Teams, UPI Scanner / QR Code, Ctrl+Z, Biryani, Computer Mouse, Bluetooth, Dark Mode, Elevator, Rain / Umbrella, Taj Mahal).
+  - The answer MUST be universally familiar so anyone in the room recognizes it instantly and smiles when they get it — draw broadly from Indian dishes, famous landmarks, everyday household items, travel/commute things, gadgets, apps, office moments, and popular dev concepts. Never repeat the same cliché answers across batches!
   - Clues must be naturally guessable: Clue 1 is a funny teaser, Clues 2 & 3 give clear real-world hints, and Clues 4 & 5 make it very easy to shout out the answer. No team should ever feel stuck or bored!
 - Each clue must contain a maximum of 15 words.
 - Use simple, conversational, everyday English.
@@ -106,7 +106,7 @@ Rules:
 
 - Pick delightfully relatable, well-loved everyday items, office moments, and popular Indian icons (food, gadgets, places, habits).
 - Vary subjects nicely across batches so every round feels fresh and exciting.
-- Ensure warm Indian regional representation (e.g. iconic foods like Rosogolla/Dosa/Vada Pav/Biryani/Momos, famous spots like Howrah Bridge, Charminar, Gateway of India).
+- Ensure warm Indian regional representation across North, South, East, and West India (foods, landmarks, festivals, rivers, trains, traditions — rotating widely so every batch feels brand new).
 - Keep the riddles universally understandable to employees from different regional backgrounds.
 
 ## 7. PROFESSIONAL AND CONTENT RESTRICTIONS
@@ -183,18 +183,75 @@ Before returning the JSON, internally verify every riddle:
 """
 
 
+def _norm(s: str) -> str:
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
 def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     """Returns (people_cards, 'ai'). Raises AIUnavailable if the model cannot be reached."""
     global _recent_riddles
-    combined_exclude = list(dict.fromkeys(exclude + _recent_riddles))[-50:]
-    exclude_str = " | ".join(e[:60] for e in combined_exclude[:35]) if combined_exclude else "none"
+    combined_exclude = list(dict.fromkeys(_recent_riddles + exclude))[-140:]
+    exclude_str = " | ".join(e[:60] for e in combined_exclude[-100:]) if combined_exclude else "none"
 
-    # Dynamic variety angles for each slot to prevent deterministic repetition
-    s1_flavors = ["famous regional Indian delicacy / street food", "iconic Indian geographic wonder or monument", "unique regional Indian state specialty"]
-    s2_flavors = ["common everyday household gadget or appliance", "childhood nostalgia object or game", "everyday commuter vehicle or tool"]
-    s3_flavors = ["Teams call mute/unmute confusion", "office access badge/swipe card", "the office AC temperature battles", "Friday evening rush to log off"]
-    s4_flavors = ["GitHub pull request / merge conflict", "a missing semicolon in code", "VS Code dark mode theme", "infinite loop / memory leak", "Azure cloud portal"]
-    s5_flavors = ["UPI QR Code scanner stand", "laptop power charger / adapter", "office Wi-Fi router", "food delivery bag / app"]
+    # Broad, open-ended creative themes (12+ per slot) so 5-6 teams NEVER get forced into the same few answers
+    s1_flavors = [
+        "an iconic South Indian dish or breakfast favorite",
+        "a famous North Indian street snack or sweet",
+        "a beloved East or West Indian delicacy",
+        "a famous Indian monument or historic fort",
+        "an iconic Indian city, hill station, or river",
+        "a famous Indian railway, bridge, or landmark",
+        "a beloved Indian festival symbol or musical instrument",
+        "a surprising world landmark or natural wonder",
+        "an iconic Indian sport or cricket term",
+        "a famous Indian beverage, spice, or summer fruit",
+    ]
+    s2_flavors = [
+        "a kitchen appliance or cooking utensil found in every Indian home",
+        "a childhood outdoor game or school-day nostalgia item",
+        "a daily commute vehicle, road feature, or travel item",
+        "a weather-related item or bedroom/living-room staple",
+        "a common stationery, desk, or personal care item",
+        "a popular animal, bird, or nature phenomenon",
+        "a classic board game, toy, or weekend hobby item",
+        "a home furniture piece or household fixture",
+        "a festival, wedding, or family-gathering staple",
+        "a shopping, wallet, or daily errand item",
+    ]
+    s3_flavors = [
+        "a funny online video-call habit or virtual meeting moment",
+        "a relatable office desk, cafeteria, or pantry habit",
+        "a funny Monday morning or Friday evening workplace ritual",
+        "a classic calendar invite, email, or chat status quirk",
+        "an office commute, elevator, or parking-lot moment",
+        "a relatable WFH vs work-from-office contrast",
+        "a common team-standup or screen-sharing blunder",
+        "a funny break-time, snack, or coffee-machine ritual",
+        "a relatable deadline, sticky-note, or to-do list habit",
+        "a classic headset, webcam, or background-blur moment",
+    ]
+    s4_flavors = [
+        "a keyboard shortcut or browser feature everyone uses daily",
+        "a hilarious coding bug, error message, or debugging habit",
+        "a popular developer tool, IDE feature, or version-control concept",
+        "a cloud computing, database, or networking concept",
+        "a funny password, captcha, or notification experience",
+        "a smartphone feature, app habit, or battery/storage struggle",
+        "an AI tool, search engine, or autocomplete quirk",
+        "a software deployment, server, or cache-clearing concept",
+        "a common UI element (dark mode, loading spinner, scrollbar, pop-up)",
+        "a computer hardware accessory or everyday tech cable/port",
+    ]
+    s5_flavors = [
+        "a universally loved everyday Indian snack or dessert",
+        "a must-have everyday smartphone or desk gadget",
+        "an iconic Indian daily habit or cultural staple",
+        "a wildly popular travel, delivery, or digital payment habit",
+        "a relatable weekend relaxation or entertainment staple",
+        "a classic household comfort item everyone loves",
+        "an unforgettable Indian monsoon or summer staple",
+        "a fun everyday object with a clever double meaning",
+    ]
 
     slot_targets = (
         f"Slot 1: {random.choice(s1_flavors)}, "
@@ -204,56 +261,65 @@ def generate_people(count: int, exclude: list[str]) -> tuple[list[dict], str]:
         f"Slot 5: {random.choice(s5_flavors)}"
     )
 
-    data = chat_json(
-        SYSTEM,
-        (
-            f"Generate exactly {count} unique riddles following the 5-question pattern in order. "
-            f"Focal inspirations for this specific batch: ({slot_targets}). "
-            f"CRITICAL ANTI-REPETITION: Do NOT reuse or repeat any of these previously played answers: {exclude_str}. "
-            f"Randomness seed: {time.time()}."
-        ),
-        max_tokens=250 * count + 200,
-        model=model_for("person"),
-    )
-
-    ex = {e.lower() for e in combined_exclude}
+    ex = {_norm(e) for e in combined_exclude if _norm(e)}
     people = []
 
-    # Support either 'riddles' or 'people' key from LLM
-    items = data.get("riddles", []) or data.get("people", [])
-    for item in items:
-        name = str(item.get("answer") or item.get("name") or "").strip()[:60]
-        raw_cat = str(item.get("topic") or item.get("category") or "General Knowledge").strip()[:40]
-        clues = [str(c).strip()[:180] for c in item.get("clues", []) if str(c).strip()][:5]
-        funny_reveal = str(item.get("funny_reveal", "")).strip()[:140]
+    for attempt in range(2):
+        need = count - len(people)
+        if need <= 0:
+            break
+        cur_exclude_list = combined_exclude + [p["name"] for p in people]
+        cur_ex_str = " | ".join(e[:60] for e in cur_exclude_list[-110:]) if cur_exclude_list else "none"
 
-        if not name or len(clues) < 4 or name.lower() in ex:
-            continue
+        data = chat_json(
+            SYSTEM,
+            (
+                f"Generate exactly {need} unique riddles following the diverse topic pattern. "
+                f"Focal inspirations for this specific batch: ({slot_targets}). "
+                f"CRITICAL ANTI-REPETITION: Do NOT reuse, paraphrase, or repeat ANY of these previously played answers: {cur_ex_str}. "
+                f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
+            ),
+            max_tokens=260 * need + 220,
+            model=model_for("person"),
+        )
 
-        # Smart category normalization with clear emoji badges
-        cat_lower = raw_cat.lower()
-        if any(k in cat_lower for k in ["place", "monument", "landmark", "city", "state", "geography", "gk"]):
-            category = "📍 GK - Famous Place"
-        elif any(k in cat_lower for k in ["food", "dish", "delicacy", "chai", "snack", "sweet", "biryani", "samosa"]):
-            category = "🍲 Food Item"
-        elif any(k in cat_lower for k in ["office", "work", "meeting", "desk", "corporate", "humour", "humor", "team"]):
-            category = "☕ Office Humour"
-        elif any(k in cat_lower for k in ["tech", "dev", "code", "cloud", "software", "git", "azure", "tool"]):
-            category = "💻 Tech & Dev"
-        elif any(k in cat_lower for k in ["gadget", "everyday", "life", "item", "object", "home"]):
-            category = "💡 Everyday Item"
-        elif any(e in raw_cat for e in ["📍", "🍲", "☕", "💻", "💡"]):
-            category = raw_cat
-        else:
-            category = f"💡 {raw_cat}"
+        # Support either 'riddles' or 'people' key from LLM
+        items = data.get("riddles", []) or data.get("people", [])
+        for item in items:
+            name = str(item.get("answer") or item.get("name") or "").strip()[:60]
+            raw_cat = str(item.get("topic") or item.get("category") or "General Knowledge").strip()[:40]
+            clues = [str(c).strip()[:180] for c in item.get("clues", []) if str(c).strip()][:5]
+            funny_reveal = str(item.get("funny_reveal", "")).strip()[:140]
 
-        people.append({
-            "name": name,
-            "category": category,
-            "clues": clues,
-            "funny_reveal": funny_reveal,
-        })
-        _recent_riddles.append(name)
+            norm_name = _norm(name)
+            if not name or len(clues) < 4 or not norm_name or norm_name in ex:
+                continue
+
+            # Smart category normalization with clear emoji badges
+            cat_lower = raw_cat.lower()
+            if any(k in cat_lower for k in ["place", "monument", "landmark", "city", "state", "geography", "gk"]):
+                category = "📍 GK - Famous Place"
+            elif any(k in cat_lower for k in ["food", "dish", "delicacy", "chai", "snack", "sweet", "biryani", "samosa"]):
+                category = "🍲 Food Item"
+            elif any(k in cat_lower for k in ["office", "work", "meeting", "desk", "corporate", "humour", "humor", "team"]):
+                category = "☕ Office Humour"
+            elif any(k in cat_lower for k in ["tech", "dev", "code", "cloud", "software", "git", "azure", "tool"]):
+                category = "💻 Tech & Dev"
+            elif any(k in cat_lower for k in ["gadget", "everyday", "life", "item", "object", "home"]):
+                category = "💡 Everyday Item"
+            elif any(e in raw_cat for e in ["📍", "🍲", "☕", "💻", "💡"]):
+                category = raw_cat
+            else:
+                category = f"💡 {raw_cat}"
+
+            ex.add(norm_name)
+            people.append({
+                "name": name,
+                "category": category,
+                "clues": clues,
+                "funny_reveal": funny_reveal,
+            })
+            _recent_riddles.append(name)
 
     if len(_recent_riddles) > MAX_HISTORY:
         _recent_riddles = _recent_riddles[-MAX_HISTORY:]

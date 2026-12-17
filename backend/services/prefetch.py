@@ -1,7 +1,8 @@
 """Tiny background prefetch pool.
 
 AI batches (10 MCQs, 5 riddles) take 10-20s to generate. We keep ONE ready-made batch per game
-in memory: requests are answered instantly from the pool, then a background thread refills it.
+in memory: requests are answered instantly from the pool, then a background thread refills it
+using all previously seen keys so consecutive batches never repeat.
 Falls back transparently to normal live generation when the pool is empty / doesn't fit.
 """
 import threading
@@ -12,6 +13,7 @@ class BatchPool:
         """generate(count, exclude) -> (items, source); key(item) -> str used for de-duplication."""
         self.name, self._generate, self.count, self._key = name, generate, count, key
         self._batch = None
+        self._seen: list[str] = []
         self._lock = threading.Lock()
         self._filling = False
 
@@ -19,14 +21,26 @@ class BatchPool:
         """Return a ready batch (list) or None. Never returns items the caller already played."""
         if count != self.count:
             return None
-        ex = {e.lower() for e in exclude}
+        ex = {e.strip().lower() for e in exclude if e}
         with self._lock:
+            for e in exclude:
+                if e and e not in self._seen:
+                    self._seen.append(e)
+            if len(self._seen) > 200:
+                self._seen = self._seen[-200:]
             batch, self._batch = self._batch, None
         self.refill()
         if not batch:
             return None
-        if any(self._key(i).lower() in ex for i in batch):
+        if any(self._key(i).strip().lower() in ex for i in batch):
             return None  # stale versus what the client already played -> generate live instead
+        with self._lock:
+            for item in batch:
+                k = self._key(item)
+                if k and k not in self._seen:
+                    self._seen.append(k)
+            if len(self._seen) > 200:
+                self._seen = self._seen[-200:]
         return batch
 
     def refill(self):
@@ -34,11 +48,12 @@ class BatchPool:
             if self._batch is not None or self._filling:
                 return
             self._filling = True
-        threading.Thread(target=self._run, daemon=True).start()
+            exclude_snapshot = list(self._seen[-120:])
+        threading.Thread(target=self._run, args=(exclude_snapshot,), daemon=True).start()
 
-    def _run(self):
+    def _run(self, exclude_snapshot):
         try:
-            items, _ = self._generate(self.count, [])
+            items, _ = self._generate(self.count, exclude_snapshot)
             with self._lock:
                 self._batch = items
         except Exception:

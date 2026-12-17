@@ -227,15 +227,23 @@ export class PartyGameComponent implements OnInit {
     this.panicQ = await this.refill(this.panicQ, async () => (await this.api.panicTasks(this.usedPanic())).tasks);
     const t = this.panicQ.shift();
     if (!t) return;
-    this.usedPanic.update(cur => [...cur, t.task].slice(-50));
+    this.usedPanic.update(cur => Array.from(new Set([...cur, t.task])).slice(-120));
     this.panicCur.set(t);
     this.phase.set('ready');
     this.sound.whoosh();
 
-    // Pre-fetch in background so next twister is instant
+    // Pre-fetch in background excluding BOTH played AND already-queued twisters so none duplicate
     if (this.panicQ.length <= 2) {
-      this.api.panicTasks(this.usedPanic()).then(res => {
-        this.panicQ = [...this.panicQ, ...res.tasks];
+      const excludeAll = Array.from(new Set([...this.usedPanic(), ...this.panicQ.map(q => q.task)]));
+      this.api.panicTasks(excludeAll).then(res => {
+        const seen = new Set(excludeAll.map(x => x.trim().toLowerCase()));
+        const uniqueNew = res.tasks.filter(item => {
+          const k = item.task.trim().toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        this.panicQ = [...this.panicQ, ...uniqueNew];
       }).catch(() => {});
     }
   }

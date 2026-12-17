@@ -3,46 +3,34 @@ Teams must repeat the famous tongue twister 3 times fast within 20 seconds befor
 """
 import random
 import time
-from .llm import chat_json, model_for, AIUnavailable
+from .llm import chat_json, model_for
 
 _recent_tasks: list[str] = []
-MAX_HISTORY = 80
+MAX_HISTORY = 140
 
-SYSTEM = """You generate world-famous, classic, beloved English Tongue Twisters for a corporate team event game called 'Tongue Twister Defuse'.
-A team player has 20 SECONDS to speak the given famous English tongue twister CLEARLY 3 TIMES IN A ROW!
+
+def _norm(s: str) -> str:
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
+SYSTEM = """You generate fun, challenging, classic and original English Tongue Twisters for a corporate team event game called 'Tongue Twister Defuse'.
+A team player has 20 SECONDS to speak the given English tongue twister CLEARLY 3 TIMES IN A ROW!
 
 CRITICAL RULES:
-- ONLY FAMOUS ENGLISH TONGUE TWISTERS: Use universally recognized, classic English tongue twisters that people love and recognize.
+- Use classic well-known English tongue twisters OR crisp, clever, fun alliterative English tongue twisters (1 short sentence, 6 to 15 words).
+- Vary the starting letters and sounds widely across every batch (S/SH, P/B, T/TH, R/L, W/WH, C/K, F/V, B/D, M/N, etc.) — never repeat the same few clichés!
 - NO Hindi/desi phrases.
-- NO custom tech or developer jargon.
+- NO tech or developer jargon.
+- 100% clean, workplace-friendly English.
+- Format every task starting with: Say 3 times fast: '<tongue twister>'
 - Category type is always: "Famous English Twister".
 - Icon/emoji is: "🌪️".
-
-EXAMPLES OF FAMOUS ENGLISH TONGUE TWISTERS:
-- "Peter Piper picked a peck of pickled peppers"
-- "She sells seashells by the seashore"
-- "How much wood would a woodchuck chuck if a woodchuck could chuck wood?"
-- "Betty Botter bought some butter, but she said the butter's bitter"
-- "I scream, you scream, we all scream for ice cream"
-- "Fuzzy Wuzzy was a bear, Fuzzy Wuzzy had no hair, Fuzzy Wuzzy wasn't fuzzy, was he?"
-- "I saw Susie sitting in a shoeshine shop"
-- "A proper cup of coffee from a proper copper coffee pot"
-- "Which witch wished which wicked wish?"
-- "Six sleek swans swam swiftly southwards"
-- "If a dog chews shoes, whose shoes does he choose?"
-- "Fred fed Ted bread, and Ted fed Fred bread"
-- "We surely shall see the sun shine soon"
-- "Can you can a can as a canner can can a can?"
-- "Unique New York, unique New York, you know you need unique New York"
-- "Near an ear, a nearer ear, a nearly eerie ear"
-- "Lesser leather never weathered wetter weather better"
-- "I thought a thought, but the thought I thought wasn't the thought I thought I thought"
 
 Return JSON ONLY:
 {
   "tasks": [
     {
-      "task": "Say 3 times fast: 'Peter Piper picked a peck of pickled peppers'",
+      "task": "Say 3 times fast: '<tongue twister>'",
       "type": "Famous English Twister",
       "emoji": "🌪️"
     }
@@ -72,49 +60,70 @@ FAMOUS_ENGLISH_TWISTERS = [
     {"task": "Say 3 times fast: 'Eleven benevolent elephants playing proudly'", "type": "Famous English Twister", "emoji": "🌪️"},
     {"task": "Say 3 times fast: 'Four fine fresh fish for you freshly fried'", "type": "Famous English Twister", "emoji": "🌪️"},
     {"task": "Say 3 times fast: 'Give papa a cup of proper coffee in a copper coffee cup'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Toy boat, toy boat, toy boat, tiny toy boat'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Green glass globes glow greenly'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'A big black bug bit a big black bear'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Thirty-three thirsty, thundering thoroughbreds thumped Mr. Thurber on Thursday'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Truly rural, truly rural, truly rural'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Seven slick slimy snakes slowly sliding southward'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Stupid superstition, stupid superstition, stupid superstition'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Irish wristwatch, Swiss wristwatch, Irish wristwatch'", "type": "Famous English Twister", "emoji": "🌪️"},
+    {"task": "Say 3 times fast: 'Two tried and true tridents tied tightly together'", "type": "Famous English Twister", "emoji": "🌪️"},
 ]
 
 
 def generate_tasks(count: int, exclude: list[str]) -> tuple[list[dict], str]:
     global _recent_tasks
-    combined_exclude = list(dict.fromkeys(exclude + _recent_tasks))[-50:]
-    ex = ", ".join(combined_exclude[:25]) or "none"
+    combined_exclude = list(dict.fromkeys(_recent_tasks + exclude))[-120:]
+    ex_norm = {_norm(x) for x in combined_exclude if _norm(x)}
+    ex = " | ".join(combined_exclude[-80:]) or "none"
+
+    letter_focus = random.choice([
+        "B, P, and R/L sounds",
+        "S, SH, and Z sounds",
+        "T, TH, and D sounds",
+        "C, K, and W/WH sounds",
+        "F, V, G, and M/N sounds",
+    ])
 
     try:
         data = chat_json(
             SYSTEM,
             (
-                f"Pick or generate {count} unique, famous, classic English tongue twisters. "
-                f"NO tech jargon, NO Hindi/desi words. Only famous English tongue twisters. "
-                f"CRITICAL: Avoid any of these previously played twisters: {ex}. "
-                f"Randomness seed: {time.time()}."
+                f"Generate {count} unique, fun English tongue twisters (leaning toward {letter_focus} and varied rhythms). "
+                f"NO tech jargon, NO Hindi/desi words. "
+                f"CRITICAL ANTI-REPETITION: Do NOT repeat ANY of these previously played twisters: {ex}. "
+                f"Randomness seed: {time.time()}-{random.randint(1000, 9999)}."
             ),
-            max_tokens=140 * count + 120,
+            max_tokens=140 * count + 140,
             model=model_for("panic"),
         )
         out = []
         for t in data.get("tasks", []):
             task = str(t.get("task", "")).strip()[:200]
-            if task:
-                out.append({
-                    "task": task,
-                    "type": "Famous English Twister",
-                    "emoji": "🌪️",
-                })
-                _recent_tasks.append(task)
+            nt = _norm(task)
+            if not task or not nt or nt in ex_norm:
+                continue
+            ex_norm.add(nt)
+            out.append({
+                "task": task,
+                "type": "Famous English Twister",
+                "emoji": "🌪️",
+            })
+            _recent_tasks.append(task)
 
         if len(_recent_tasks) > MAX_HISTORY:
             _recent_tasks = _recent_tasks[-MAX_HISTORY:]
 
-        if out:
+        if len(out) >= min(count, 2):
             return out[:count], "ai"
     except Exception:
         pass
 
     # Built-in famous English pool fallback
-    available = [t for t in FAMOUS_ENGLISH_TWISTERS if t["task"] not in combined_exclude]
+    available = [t for t in FAMOUS_ENGLISH_TWISTERS if _norm(t["task"]) not in ex_norm]
     if not available:
-        available = FAMOUS_ENGLISH_TWISTERS
+        available = list(FAMOUS_ENGLISH_TWISTERS)
     random.shuffle(available)
     picked = available[:count]
     for p in picked:

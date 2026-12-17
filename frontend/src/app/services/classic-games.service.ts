@@ -102,14 +102,22 @@ export class ClassicGamesService {
     this.rapidError.set(null);
     try {
       const rs = this.state().rapid;
-      // exclude questions still queued + recently played so batches never overlap
+      // exclude questions still queued + recently played (up to 120) so 5-6 teams never see repeats
       const upcoming = rs.questions.slice(rs.pos).map((q) => q.q);
-      const r = await this.api.rapidQuestions(10, [...upcoming, ...rs.usedQs.slice(-20)]);
+      const excludeList = Array.from(new Set([...rs.usedQs.slice(-120), ...upcoming]));
+      const r = await this.api.rapidQuestions(10, excludeList);
+      const seen = new Set(excludeList.map((x) => x.trim().toLowerCase()));
+      const fresh = r.questions.filter((q) => {
+        const k = q.q.trim().toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
       if (append) {
         const cur = this.state().rapid;
-        this.patch('rapid', { questions: [...cur.questions.slice(cur.pos), ...r.questions], pos: 0 });
+        this.patch('rapid', { questions: [...cur.questions.slice(cur.pos), ...(fresh.length ? fresh : r.questions)], pos: 0 });
       } else {
-        this.patch('rapid', { questions: r.questions, pos: 0, selected: null });
+        this.patch('rapid', { questions: fresh.length ? fresh : r.questions, pos: 0, selected: null });
       }
     } catch (e) { this.rapidError.set((e as Error).message); }
     finally {
@@ -127,7 +135,7 @@ export class ClassicGamesService {
     this.personError.set(null);
     try {
       const allCurrent = this.state().person.people.map(x => x.name).filter(Boolean);
-      const combinedExclude = Array.from(new Set([...this.state().person.usedNames, ...allCurrent])).slice(-50);
+      const combinedExclude = Array.from(new Set([...this.state().person.usedNames, ...allCurrent])).slice(-140);
       const r = await this.api.personCards(combinedExclude);
       this.patch('person', { people: r.people, pos: 0, clues: 1, revealed: false, verdict: null, awardedPts: 0, winnerTeam: null, usedNames: combinedExclude });
     } catch (e) { this.personError.set((e as Error).message); }
@@ -152,7 +160,7 @@ export class ClassicGamesService {
     if (r.phase !== 'live' || !q || r.selected !== null) return;
 
     const isRight = optionIndex === q.correct;
-    const usedQs = [...r.usedQs, q.q].slice(-40);
+    const usedQs = Array.from(new Set([...r.usedQs, q.q])).slice(-180);
 
     if (isRight) {
       this.scoring.award(this.team.activeTeamId(), 5, 'rapid', q.q);
@@ -175,7 +183,7 @@ export class ClassicGamesService {
     clearTimeout(this.rapidNextTimeout);
     const cur = this.rapidQ();
     if (cur && !this.state().rapid.usedQs.includes(cur.q)) {
-      this.patch('rapid', { usedQs: [...this.state().rapid.usedQs, cur.q].slice(-40) }); // passed questions count as played too
+      this.patch('rapid', { usedQs: Array.from(new Set([...this.state().rapid.usedQs, cur.q])).slice(-180) }); // passed questions count as played too
     }
     const nextPos = this.state().rapid.pos + 1;
     this.patch('rapid', { pos: nextPos, selected: null });
@@ -244,7 +252,7 @@ export class ClassicGamesService {
       verdict: 'correct',
       awardedPts: prize,
       winnerTeam: teamName,
-      usedNames: name ? [...this.state().person.usedNames, name].slice(-30) : this.state().person.usedNames,
+      usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-140) : this.state().person.usedNames,
     });
   }
   /** Reveal without awarding points. */
@@ -257,7 +265,7 @@ export class ClassicGamesService {
         verdict: 'missed',
         awardedPts: 0,
         winnerTeam: null,
-        usedNames: name ? [...this.state().person.usedNames, name].slice(-40) : this.state().person.usedNames,
+        usedNames: name ? Array.from(new Set([...this.state().person.usedNames, name])).slice(-140) : this.state().person.usedNames,
       });
     });
   }
@@ -265,7 +273,7 @@ export class ClassicGamesService {
     const p = this.state().person;
     const nextPos = p.pos + 1;
     const allCurrent = p.people.map(x => x.name).filter(Boolean);
-    const updatedUsed = Array.from(new Set([...p.usedNames, ...allCurrent])).slice(-50);
+    const updatedUsed = Array.from(new Set([...p.usedNames, ...allCurrent])).slice(-140);
 
     // Pre-fetch next team's riddles while current team is on Question 4 or 5:
     if (nextPos >= 3 && this.nextTeamCards.length === 0) {
